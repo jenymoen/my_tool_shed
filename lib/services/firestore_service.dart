@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:my_tool_shed/models/tool.dart'; // Will be updated later
+import 'package:my_tool_shed/models/tool.dart';
 
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -8,7 +8,6 @@ class FirestoreService {
 
   User? get currentUser => _auth.currentUser;
 
-  // --- Helper to get user-specific tools collection ---
   CollectionReference<Tool> _userToolsCollection() {
     final uid = currentUser?.uid;
     if (uid == null) {
@@ -24,38 +23,69 @@ class FirestoreService {
         );
   }
 
-  // --- Tool Methods ---
-
-  // Stream to get all tools for the current user
   Stream<List<Tool>> getToolsStream() {
     return _userToolsCollection().snapshots().map((snapshot) {
       return snapshot.docs.map((doc) => doc.data()).toList();
     });
   }
 
-  // Add a new tool
   Future<String> addTool(Tool tool) async {
-    // Firestore will auto-generate an ID if we use .add()
     final docRef = await _userToolsCollection().add(tool);
+    if (tool.isAvailableForCommunity) {
+      await _db
+          .collection('tools')
+          .doc(docRef.id)
+          .set(tool.toFirestore(), SetOptions(merge: true));
+    }
     return docRef.id;
   }
 
-  // Update an existing tool
+  /// Atomically updates the user's tool and keeps the community `/tools/{id}` copy in sync.
   Future<void> updateTool(Tool tool) async {
+    final uid = currentUser?.uid;
+    if (uid == null) {
+      throw Exception('User not logged in for Firestore operations');
+    }
     if (tool.id.isEmpty) {
       throw Exception('Tool ID cannot be empty for update operation');
     }
-    return _userToolsCollection().doc(tool.id).update(tool.toFirestore());
+
+    final batch = _db.batch();
+    final userToolRef =
+        _db.collection('users').doc(uid).collection('tools').doc(tool.id);
+    final communityToolRef = _db.collection('tools').doc(tool.id);
+    final data = tool.toFirestore();
+
+    batch.update(userToolRef, data);
+    if (tool.isAvailableForCommunity) {
+      batch.set(communityToolRef, data, SetOptions(merge: true));
+    } else {
+      batch.delete(communityToolRef);
+    }
+
+    await batch.commit();
   }
 
-  // Delete a tool
+  /// Deletes the tool, its borrowHistory subcollection, and any shared community copy.
   Future<void> deleteTool(String toolId) async {
+    final uid = currentUser?.uid;
+    if (uid == null) {
+      throw Exception('User not logged in for Firestore operations');
+    }
     if (toolId.isEmpty) {
       throw Exception('Tool ID cannot be empty for delete operation');
     }
-    // Note: This does not delete subcollections (like borrowHistory) by default.
-    // We'll need to handle subcollection deletion separately if required.
-    return _userToolsCollection().doc(toolId).delete();
+
+    await deleteAllBorrowHistoryForTool(toolId);
+
+    final batch = _db.batch();
+    final userToolRef =
+        _db.collection('users').doc(uid).collection('tools').doc(toolId);
+    final communityToolRef = _db.collection('tools').doc(toolId);
+
+    batch.delete(userToolRef);
+    batch.delete(communityToolRef);
+    await batch.commit();
   }
 
   // --- Borrow History Methods (subcollection of tools) ---
@@ -91,7 +121,6 @@ class FirestoreService {
   }
 
   Future<void> addBorrowHistory(String toolId, BorrowHistory history) async {
-    // Firestore will auto-generate an ID for the history entry.
     await _borrowHistoryCollection(toolId).add(history);
   }
 
@@ -111,11 +140,14 @@ class FirestoreService {
     return _borrowHistoryCollection(toolId).doc(historyId).delete();
   }
 
-  // Helper to delete all borrow history for a tool (e.g., when deleting a tool)
   Future<void> deleteAllBorrowHistoryForTool(String toolId) async {
     final snapshot = await _borrowHistoryCollection(toolId).get();
+    if (snapshot.docs.isEmpty) return;
+
+    final batch = _db.batch();
     for (final doc in snapshot.docs) {
-      await doc.reference.delete();
+      batch.delete(doc.reference);
     }
+    await batch.commit();
   }
 }

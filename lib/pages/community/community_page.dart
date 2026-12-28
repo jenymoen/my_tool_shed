@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
 import 'package:my_tool_shed/pages/community/community_members_page.dart';
 import 'package:my_tool_shed/pages/community/community_tools_page.dart';
 import 'package:my_tool_shed/pages/community/trust_network_page.dart';
@@ -60,7 +60,7 @@ class _CommunityPageState extends State<CommunityPage>
         bottom: TabBar(
           controller: _tabController,
           labelColor: Colors.white,
-          unselectedLabelColor: Theme.of(context).colorScheme.onSurface,
+          unselectedLabelColor: Colors.white70,
           indicatorColor: Colors.white,
           tabs: [
             Tab(text: l10n.members),
@@ -89,7 +89,6 @@ class _CommunityPageState extends State<CommunityPage>
           AdBannerWidget(
             adUnitId: AdConstants.getAdUnitId(
               AdConstants.communityBannerAdUnitId,
-              isDebug: false, // Set to true for test ads, false for production
             ),
           ),
         ],

@@ -1,13 +1,26 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
 import 'package:my_tool_shed/models/tool.dart';
+import 'package:my_tool_shed/pages/community/tool_details_page.dart';
 import 'package:my_tool_shed/services/community_service.dart';
 import 'package:my_tool_shed/widgets/community/tool_card.dart';
-import 'package:my_tool_shed/pages/community/tool_details_page.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shimmer/shimmer.dart';
 
-class ToolRecommendationsPage extends StatelessWidget {
+class ToolRecommendationsPage extends StatefulWidget {
   const ToolRecommendationsPage({super.key});
+
+  @override
+  State<ToolRecommendationsPage> createState() =>
+      _ToolRecommendationsPageState();
+}
+
+class _ToolRecommendationsPageState extends State<ToolRecommendationsPage> {
+  final CommunityService _communityService = CommunityService();
+  late final String _currentUserId =
+      FirebaseAuth.instance.currentUser?.uid ?? '';
+  late final Stream<List<Tool>> _recommendedToolsStream =
+      _communityService.getRecommendedTools(_currentUserId);
 
   Widget _buildShimmerLoading() {
     return ListView.builder(
@@ -62,15 +75,14 @@ class ToolRecommendationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final communityService = CommunityService();
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final l10n = AppLocalizations.of(context)!;
 
     return StreamBuilder<List<Tool>>(
-      stream: communityService.getRecommendedTools(currentUserId),
+      stream: _recommendedToolsStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
-            child: Text('Error: ${snapshot.error}'),
+            child: Text(l10n.errorLoadingTools('${snapshot.error}')),
           );
         }
 
@@ -82,26 +94,30 @@ class ToolRecommendationsPage extends StatelessWidget {
 
         if (tools.isEmpty) {
           return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.build_outlined,
-                  size: 64,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'No recommended tools yet',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Tools will appear here as you build trust with other community members',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.build_outlined,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.noRecommendedToolsYet,
+                    style: Theme.of(context).textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.recommendedToolsHint,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
             ),
           );
         }
@@ -119,7 +135,7 @@ class ToolRecommendationsPage extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) => ToolDetailsPage(
                       tool: tool,
-                      currentUserId: currentUserId,
+                      currentUserId: _currentUserId,
                     ),
                   ),
                 );

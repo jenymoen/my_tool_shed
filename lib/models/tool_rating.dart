@@ -46,20 +46,30 @@ class ToolRating {
     };
   }
 
-  factory ToolRating.fromMap(Map<String, dynamic> map) {
+  factory ToolRating.fromMap(Map<String, dynamic> map, {String? documentId}) {
+    final rawDate = map['ratingDate'];
+    DateTime parsedDate = DateTime.now();
+    if (rawDate is Timestamp) {
+      parsedDate = rawDate.toDate();
+    } else if (rawDate is DateTime) {
+      parsedDate = rawDate;
+    } else if (rawDate is String && rawDate.isNotEmpty) {
+      parsedDate = DateTime.tryParse(rawDate) ?? DateTime.now();
+    }
+
     return ToolRating(
-      id: map['id'] as String,
-      toolId: map['toolId'] as String,
-      raterId: map['raterId'] as String,
-      raterName: map['raterName'] as String,
-      borrowerId: map['borrowerId'] as String,
-      borrowerName: map['borrowerName'] as String,
-      rating: (map['rating'] as num).toDouble(),
+      id: documentId ?? (map['id'] as String?) ?? '',
+      toolId: map['toolId'] as String? ?? '',
+      raterId: map['raterId'] as String? ?? '',
+      raterName: map['raterName'] as String? ?? 'Unknown',
+      borrowerId: map['borrowerId'] as String? ?? '',
+      borrowerName: map['borrowerName'] as String? ?? 'Unknown',
+      rating: (map['rating'] as num?)?.toDouble() ?? 0.0,
       comment: map['comment'] as String?,
-      ratingDate: (map['ratingDate'] as Timestamp).toDate(),
-      isReturned: map['isReturned'] as bool,
-      isOnTime: map['isOnTime'] as bool,
-      isInGoodCondition: map['isInGoodCondition'] as bool,
+      ratingDate: parsedDate,
+      isReturned: map['isReturned'] as bool? ?? true,
+      isOnTime: map['isOnTime'] as bool? ?? true,
+      isInGoodCondition: map['isInGoodCondition'] as bool? ?? true,
     );
   }
 }

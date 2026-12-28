@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_tool_shed/models/tool.dart';
-import 'package:my_tool_shed/utils/logger.dart';
+import 'package:my_tool_shed/widgets/tool_image.dart';
 
 class ToolCard extends StatelessWidget {
   final Tool tool;
@@ -14,8 +14,6 @@ class ToolCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    AppLogger.debug('ToolCard - Tool: ${tool.name}');
-
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.only(bottom: 12),
@@ -26,49 +24,13 @@ class ToolCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Image on the left - fixed width
-              SizedBox(
+              ToolImage(
+                imageUrl: tool.imagePath,
                 width: 120,
                 height: 120,
-                child: tool.imagePath != null
-                    ? Image.network(
-                        tool.imagePath!,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return Container(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            child: const Center(
-                              child: CircularProgressIndicator(),
-                            ),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) {
-                          AppLogger.error(
-                              'Error loading image', error, stackTrace);
-                          return Container(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            child: Icon(
-                              Icons.build,
-                              size: 48,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          );
-                        },
-                      )
-                    : Container(
-                        color:
-                            Theme.of(context).colorScheme.surfaceContainerHighest,
-                        child: Icon(
-                          Icons.build,
-                          size: 48,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
+                placeholderIcon: Icons.build,
+                placeholderIconSize: 48,
+                showPlaceholderBackground: true,
               ),
               // Tool info on the right
               Expanded(

@@ -1,735 +1,466 @@
 {
-    "@@locale": "en",
-    "@appTitle": {
-        "description": "The title of the application"
-    },
-    "appTitle": "My Tool Shed",
-    "@dashboard": {
-        "description": "Label for the dashboard screen"
-    },
-    "dashboard": "Dashboard",
-    "@allTools": {
-        "description": "Label for all tools section"
-    },
-    "allTools": "All Tools",
-    "@profile": {
-        "description": "Label for the profile screen"
-    },
-    "profile": "Profile",
-    "@logout": {
-        "description": "Label for logout action"
-    },
-    "logout": "Logout",
-    "@borrowTool": {
-        "description": "Label for borrowing a tool"
-    },
-    "borrowTool": "Borrow Tool",
-    "@returnTool": {
-        "description": "Label for returning a tool"
-    },
-    "returnTool": "Return Tool",
-    "@selectToolToBorrow": {
-        "description": "Label for tool selection"
-    },
-    "selectToolToBorrow": "Select Tool to Borrow",
-    "@borrowerName": {
-        "description": "Label for borrower name field"
-    },
-    "borrowerName": "Borrower Name",
-    "@phoneNumber": {
-        "description": "Label for phone number field"
-    },
-    "phoneNumber": "Phone Number",
-    "@email": {
-        "description": "Label for email field"
-    },
-    "email": "Email",
-    "@startDate": {
-        "description": "Label for start date field"
-    },
-    "startDate": "Start Date",
-    "@returnDate": {
-        "description": "Label for return date field"
-    },
-    "returnDate": "Return Date",
-    "@borrowNotes": {
-        "description": "Label for borrow notes field"
-    },
-    "borrowNotes": "Borrow Notes",
-    "@returnNotes": {
-        "description": "Label for return notes field"
-    },
-    "returnNotes": "Return Notes",
-    "@viewBorrowHistory": {
-        "description": "Label for viewing borrow history"
-    },
-    "viewBorrowHistory": "View Borrow History",
-    "@cancel": {
-        "description": "Label for cancel action"
-    },
-    "cancel": "Cancel",
-    "@ok": {
-        "description": "Label for OK action"
-    },
-    "ok": "OK",
-    "@comingSoon": {
-        "description": "Label for coming soon message"
-    },
-    "comingSoon": "Coming soon",
-    "@markAsBorrowed": {
-        "description": "Label for marking tool as borrowed"
-    },
-    "markAsBorrowed": "Mark as Borrowed",
-    "@markAsReturned": {
-        "description": "Label for marking tool as returned"
-    },
-    "markAsReturned": "Mark as Returned",
-    "@noToolsAvailable": {
-        "description": "Message shown when no tools are available"
-    },
-    "noToolsAvailable": "No tools are borrowed out.",
-    "@scanToolQRCode": {
-        "description": "Label for scanning tool QR code"
-    },
-    "scanToolQRCode": "Scan Tool QR Code",
-    "@positionQRCode": {
-        "description": "Instruction for positioning QR code"
-    },
-    "positionQRCode": "Position QR code within frame",
-    "@overdue": {
-        "description": "Label for overdue status"
-    },
-    "overdue": "Overdue",
-    "@dueSoon": {
-        "description": "Label for due soon status"
-    },
-    "dueSoon": "Due Soon",
-    "@otherBorrowedItems": {
-        "description": "Label for other borrowed items section"
-    },
-    "otherBorrowedItems": "Other Borrowed Items",
-    "@days": {
-        "placeholders": {
-            "count": {
-                "type": "num"
-            }
-        }
-    },
-    "days": "{count, plural, =0{0 days} =1{1 day} other{{count} days}}",
-    "@brand": {
-        "placeholders": {
-            "brand": {
-                "type": "String"
-            }
-        }
-    },
-    "brand": "Brand: {brand}",
-    "@overdueBy": {
-        "placeholders": {
-            "days": {
-                "type": "String"
-            }
-        }
-    },
-    "overdueBy": "Overdue by {days}",
-    "@dueIn": {
-        "placeholders": {
-            "days": {
-                "type": "String"
-            }
-        }
-    },
-    "dueIn": "Due in {days}",
-    "@borrowedBy": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
-    "borrowedBy": "Borrowed by: {name}",
-    "@returnBy": {
-        "placeholders": {
-            "date": {
-                "type": "String"
-            }
-        }
-    },
-    "returnBy": "Return by: {date}",
-    "@selectStartDate": {
-        "description": "Label for selecting start date"
-    },
-    "selectStartDate": "Select start date",
-    "@selectReturnDate": {
-        "description": "Label for selecting return date"
-    },
-    "selectReturnDate": "Select return date",
-    "@enterBorrowerName": {
-        "description": "Label for entering borrower name"
-    },
-    "enterBorrowerName": "Enter borrower's name",
-    "@enterBorrowerPhone": {
-        "description": "Label for entering borrower phone"
-    },
-    "enterBorrowerPhone": "Enter borrower's phone",
-    "@enterBorrowerEmail": {
-        "description": "Label for entering borrower email"
-    },
-    "enterBorrowerEmail": "Enter borrower's email",
-    "@addBorrowNotes": {
-        "description": "Label for adding borrow notes"
-    },
-    "addBorrowNotes": "Add notes about the borrow",
-    "@addReturnNotes": {
-        "description": "Label for adding return notes"
-    },
-    "addReturnNotes": "Add notes about the return",
-    "@language": {
-        "description": "Label for language selection"
-    },
-    "language": "Language",
-    "@english": {
-        "description": "Label for English language"
-    },
-    "english": "English",
-    "@spanish": {
-        "description": "Label for Spanish language"
-    },
-    "spanish": "Spanish",
-    "@french": {
-        "description": "Label for French language"
-    },
-    "french": "French",
-    "@norwegian": {
-        "description": "Label for Norwegian language"
-    },
-    "norwegian": "Norwegian",
-    "@settings": {
-        "description": "Label for settings screen"
-    },
-    "settings": "Settings",
-    "@noToolsYet": {
-        "description": "Message shown when no tools exist"
-    },
-    "noToolsYet": "No tools yet. Add some!",
-    "@borrowed": {
-        "description": "Label for borrowed status"
-    },
-    "borrowed": "Borrowed",
-    "@available": {
-        "description": "Label for available status"
-    },
-    "available": "Available",
-    "@community": {
-        "description": "Label for community section"
-    },
-    "community": "Community",
-    "@addAllowedBorrowers": {
-        "description": "Label for adding allowed borrowers"
-    },
-    "addAllowedBorrowers": "Add Allowed Borrowers",
-    "@searchCommunityMembers": {
-        "description": "Label for searching community members"
-    },
-    "searchCommunityMembers": "Search community members...",
-    "@noMembersFound": {
-        "description": "Message shown when no members are found"
-    },
-    "noMembersFound": "No members found",
-    "@addBorrower": {
-        "description": "Label for adding a borrower"
-    },
-    "addBorrower": "Add Borrower",
-    "@done": {
-        "description": "Label for done action"
-    },
-    "done": "Done",
-    "@communitySharingSettings": {
-        "description": "Label for community sharing settings"
-    },
-    "communitySharingSettings": "Community Sharing Settings",
-    "@requireApproval": {
-        "description": "Label for requiring approval"
-    },
-    "requireApproval": "Require Approval",
-    "@requireApprovalDescription": {
-        "description": "Description for requiring approval"
-    },
-    "requireApprovalDescription": "Approve each borrow request before allowing the tool to be borrowed",
-    "@allowedBorrowers": {
-        "description": "Label for allowed borrowers section"
-    },
-    "allowedBorrowers": "Allowed Borrowers",
-    "@allCommunityMembersCanBorrow": {
-        "description": "Message indicating all community members can borrow"
-    },
-    "allCommunityMembersCanBorrow": "All community members can borrow this tool",
-    "@makeAvailable": {
-        "description": "Label for making tool available"
-    },
-    "makeAvailable": "Make Available",
-    "@toolAvailableForCommunity": {
-        "description": "Message indicating tool is available for community"
-    },
-    "toolAvailableForCommunity": "Tool is now available for community sharing",
-    "@failedToUpdateSettings": {
-        "description": "Error message for failed settings update"
-    },
-    "failedToUpdateSettings": "Failed to update sharing settings",
-    "@noPermissionToUpdate": {
-        "description": "Error message for no permission to update"
-    },
-    "noPermissionToUpdate": "You do not have permission to update this tool",
-    "@toolNotFound": {
-        "description": "Error message for tool not found"
-    },
-    "toolNotFound": "Tool not found in database",
-    "@networkError": {
-        "description": "Error message for network issues"
-    },
-    "networkError": "Network error. Please check your connection",
-    "@dismiss": {
-        "description": "Label for dismiss action"
-    },
-    "dismiss": "Dismiss",
-    "@owner": {
-        "description": "Label for owner field"
-    },
-    "owner": "Owner",
-    "@location": {
-        "description": "Label for location field"
-    },
-    "location": "Location",
-    "@condition": {
-        "description": "Label for condition field"
-    },
-    "condition": "Condition",
-    "@lastMaintenance": {
-        "description": "Label for last maintenance field"
-    },
-    "lastMaintenance": "Last Maintenance",
-    "@maintenanceNotes": {
-        "description": "Label for maintenance notes field"
-    },
-    "maintenanceNotes": "Maintenance Notes",
-    "@ratingsAndReviews": {
-        "description": "Label for ratings and reviews section"
-    },
-    "ratingsAndReviews": "Ratings & Reviews",
-    "@noRatingsYet": {
-        "description": "Message shown when no ratings exist"
-    },
-    "noRatingsYet": "No ratings yet",
-    "@requestToBorrow": {
-        "description": "Label for requesting to borrow"
-    },
-    "requestToBorrow": "Request to Borrow",
-    "@availableForCommunity": {
-        "description": "Label for community availability"
-    },
-    "availableForCommunity": "Available for Community",
-    "@borrowRequestsRequireApproval": {
-        "description": "Message indicating borrow requests need approval"
-    },
-    "borrowRequestsRequireApproval": "Borrow requests require approval",
-    "@openForImmediateBorrowing": {
-        "description": "Message indicating immediate borrowing is available"
-    },
-    "openForImmediateBorrowing": "Open for immediate borrowing",
-    "@borrowRequestSubmitted": {
-        "description": "Message shown when borrow request is submitted"
-    },
-    "borrowRequestSubmitted": "Borrow request submitted",
-    "@communityTitle": {
-        "description": "Title for community section"
-    },
-    "communityTitle": "Community",
-    "@members": {
-        "description": "Label for members section"
-    },
-    "members": "Members",
-    "@tools": {
-        "description": "Label for tools section"
-    },
-    "tools": "Tools",
-    "@trustNetwork": {
-        "description": "Label for trust network section"
-    },
-    "trustNetwork": "Trust Network",
-    "@recommendations": {
-        "description": "Label for recommendations section"
-    },
-    "recommendations": "Recommendations",
-    "@addTrustedMember": {
-        "description": "Label for adding trusted member"
-    },
-    "addTrustedMember": "Add Trusted Member",
-    "@nameRequired": {
-        "description": "Error message for required name"
-    },
-    "nameRequired": "Name is required",
-    "@addMember": {
-        "description": "Label for adding member"
-    },
-    "addMember": "Add Member",
-    "@sortByRating": {
-        "description": "Label for sorting by rating"
-    },
-    "sortByRating": "Sort by Rating",
-    "@sortByName": {
-        "description": "Label for sorting by name"
-    },
-    "sortByName": "Sort by Name",
-    "@sortByBrand": {
-        "description": "Label for sorting by brand"
-    },
-    "sortByBrand": "Sort by Brand",
-    "@retry": {
-        "description": "Label for retry action"
-    },
-    "retry": "Retry",
-    "@toolAvailableForSharing": {
-        "description": "Message indicating tool is available for sharing"
-    },
-    "toolAvailableForSharing": "Tool is now available for community sharing",
-    "@removeFromCommunity": {
-        "description": "Label for removing from community"
-    },
-    "removeFromCommunity": "Remove from Community",
-    "@toolRemovedFromSharing": {
-        "description": "Message indicating tool is removed from sharing"
-    },
-    "toolRemovedFromSharing": "Tool removed from community sharing",
-    "@remove": {
-        "description": "Label for remove action"
-    },
-    "remove": "Remove",
-    "@noTrustedMembers": {
-        "description": "Message shown when no trusted members exist"
-    },
-    "noTrustedMembers": "No trusted members yet",
-    "@noMembersTrustYou": {
-        "description": "Message shown when no members trust you"
-    },
-    "noMembersTrustYou": "No members trust you yet",
-    "@errorLoadingTools": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "errorLoadingTools": "Error loading tools: {error}",
-    "@name": {
-        "description": "Label for name field"
-    },
-    "name": "Name",
-    "@addTrustedMembersToStartBuildingYourCommunity": {
-        "description": "Message encouraging adding trusted members"
-    },
-    "addTrustedMembersToStartBuildingYourCommunity": "Add trusted members to start building your community",
-    "@tryAdjustingSearchOrFilters": {
-        "description": "Message suggesting to adjust search or filters"
-    },
-    "tryAdjustingSearchOrFilters": "Try adjusting your search or filters",
-    "@noToolsFound": {
-        "description": "Message shown when no tools are found"
-    },
-    "noToolsFound": "No tools found",
-    "@searchTools": {
-        "description": "Label for searching tools"
-    },
-    "searchTools": "Search tools...",
-    "@filterTools": {
-        "description": "Label for filtering tools"
-    },
-    "filterTools": "Filter tools",
-    "@sortTools": {
-        "description": "Label for sorting tools"
-    },
-    "sortTools": "Sort tools",
-    "@viewTools": {
-        "description": "Label for viewing tools"
-    },
-    "viewTools": "View tools",
-    "@listView": {
-        "description": "Label for list view"
-    },
-    "listView": "List View",
-    "@gridView": {
-        "description": "Label for grid view"
-    },
-    "gridView": "Grid View",
-    "@availableTools": {
-        "description": "Label for available tools section"
-    },
-    "availableTools": "Available Tools",
-    "@borrowedTools": {
-        "description": "Label for borrowed tools section"
-    },
-    "borrowedTools": "Borrowed Tools",
-    "@myTools": {
-        "description": "Label for my tools section"
-    },
-    "myTools": "My Tools",
-    "@communityTools": {
-        "description": "Label for community tools section"
-    },
-    "communityTools": "Community Tools",
-    "@recommendedTools": {
-        "description": "Label for recommended tools section"
-    },
-    "recommendedTools": "Recommended Tools",
-    "@popularTools": {
-        "description": "Label for popular tools section"
-    },
-    "popularTools": "Popular Tools",
-    "@recentTools": {
-        "description": "Label for recent tools section"
-    },
-    "recentTools": "Recent Tools",
-    "@favoriteTools": {
-        "description": "Label for favorite tools section"
-    },
-    "favoriteTools": "Favorite Tools",
-    "@toolCategories": {
-        "description": "Label for tool categories section"
-    },
-    "toolCategories": "Tool Categories",
-    "@toolBrands": {
-        "description": "Label for tool brands section"
-    },
-    "toolBrands": "Tool Brands",
-    "@toolConditions": {
-        "description": "Label for tool conditions section"
-    },
-    "toolConditions": "Tool Conditions",
-    "@toolStatus": {
-        "description": "Label for tool status section"
-    },
-    "toolStatus": "Tool Status",
-    "@toolLocation": {
-        "description": "Label for tool location section"
-    },
-    "toolLocation": "Tool Location",
-    "@toolOwner": {
-        "description": "Label for tool owner section"
-    },
-    "toolOwner": "Tool Owner",
-    "@toolBorrower": {
-        "description": "Label for tool borrower section"
-    },
-    "toolBorrower": "Tool Borrower",
-    "@toolReturnDate": {
-        "description": "Label for tool return date section"
-    },
-    "toolReturnDate": "Tool Return Date",
-    "@toolBorrowDate": {
-        "description": "Label for tool borrow date section"
-    },
-    "toolBorrowDate": "Tool Borrow Date",
-    "@toolDescription": {
-        "description": "Label for tool description section"
-    },
-    "toolDescription": "Tool Description",
-    "@toolInstructions": {
-        "description": "Label for tool instructions section"
-    },
-    "toolInstructions": "Tool Instructions",
-    "@toolWarnings": {
-        "description": "Label for tool warnings section"
-    },
-    "toolWarnings": "Tool Warnings",
-    "@toolMaintenance": {
-        "description": "Label for tool maintenance section"
-    },
-    "toolMaintenance": "Tool Maintenance",
-    "@toolHistory": {
-        "description": "Label for tool history section"
-    },
-    "toolHistory": "Tool History",
-    "@toolReviews": {
-        "description": "Label for tool reviews section"
-    },
-    "toolReviews": "Tool Reviews",
-    "@toolRatings": {
-        "description": "Label for tool ratings section"
-    },
-    "toolRatings": "Tool Ratings",
-    "@toolComments": {
-        "description": "Label for tool comments section"
-    },
-    "toolComments": "Tool Comments",
-    "@toolPhotos": {
-        "description": "Label for tool photos section"
-    },
-    "toolPhotos": "Tool Photos",
-    "@toolDocuments": {
-        "description": "Label for tool documents section"
-    },
-    "toolDocuments": "Tool Documents",
-    "@toolLinks": {
-        "description": "Label for tool links section"
-    },
-    "toolLinks": "Tool Links",
-    "@toolTags": {
-        "description": "Label for tool tags section"
-    },
-    "toolTags": "Tool Tags",
-    "@toolNotes": {
-        "description": "Label for tool notes section"
-    },
-    "toolNotes": "Tool Notes",
-    "@toolPrice": {
-        "description": "Label for tool price section"
-    },
-    "toolPrice": "Tool Price",
-    "@toolValue": {
-        "description": "Label for tool value section"
-    },
-    "toolValue": "Tool Value",
-    "@toolInsurance": {
-        "description": "Label for tool insurance section"
-    },
-    "toolInsurance": "Tool Insurance",
-    "@toolWarranty": {
-        "description": "Label for tool warranty section"
-    },
-    "toolWarranty": "Tool Warranty",
-    "@toolSerialNumber": {
-        "description": "Label for tool serial number section"
-    },
-    "toolSerialNumber": "Tool Serial Number",
-    "@toolModelNumber": {
-        "description": "Label for tool model number section"
-    },
-    "toolModelNumber": "Tool Model Number",
-    "@toolManufacturer": {
-        "description": "Label for tool manufacturer section"
-    },
-    "toolManufacturer": "Tool Manufacturer",
-    "@toolYear": {
-        "description": "Label for tool year section"
-    },
-    "toolYear": "Tool Year",
-    "@toolPurchaseDate": {
-        "description": "Label for tool purchase date section"
-    },
-    "toolPurchaseDate": "Tool Purchase Date",
-    "@toolPurchasePrice": {
-        "description": "Label for tool purchase price section"
-    },
-    "toolPurchasePrice": "Tool Purchase Price",
-    "@toolPurchaseLocation": {
-        "description": "Label for tool purchase location section"
-    },
-    "toolPurchaseLocation": "Tool Purchase Location",
-    "@toolPurchaseReceipt": {
-        "description": "Label for tool purchase receipt section"
-    },
-    "toolPurchaseReceipt": "Tool Purchase Receipt",
-    "@toolPurchaseWarranty": {
-        "description": "Label for tool purchase warranty section"
-    },
-    "toolPurchaseWarranty": "Tool Purchase Warranty",
-    "@toolPurchaseInsurance": {
-        "description": "Label for tool purchase insurance section"
-    },
-    "toolPurchaseInsurance": "Tool Purchase Insurance",
-    "@toolPurchaseNotes": {
-        "description": "Label for tool purchase notes section"
-    },
-    "toolPurchaseNotes": "Tool Purchase Notes",
-    "@toolPurchasePhotos": {
-        "description": "Label for tool purchase photos section"
-    },
-    "toolPurchasePhotos": "Tool Purchase Photos",
-    "@toolPurchaseDocuments": {
-        "description": "Label for tool purchase documents section"
-    },
-    "toolPurchaseDocuments": "Tool Purchase Documents",
-    "@toolPurchaseLinks": {
-        "description": "Label for tool purchase links section"
-    },
-    "toolPurchaseLinks": "Tool Purchase Links",
-    "@toolPurchaseTags": {
-        "description": "Label for tool purchase tags section"
-    },
-    "toolPurchaseTags": "Tool Purchase Tags",
-    "@dateFormat": {
-        "description": "Label for date format"
-    },
-    "dateFormat": "dd/MM/yyyy",
-    "@dateFormatDescription": {
-        "description": "Description of date format"
-    },
-    "dateFormatDescription": "Date format used throughout the app",
-    "@login": {
-        "description": "Label for login action"
-    },
-    "login": "Login",
-    "@signUp": {
-        "description": "Label for sign up action"
-    },
-    "signUp": "Sign Up",
-    "@password": {
-        "description": "Label for password field"
-    },
-    "password": "Password",
-    "@forgotPassword": {
-        "description": "Label for forgot password action"
-    },
-    "forgotPassword": "Forgot Password?",
-    "@resetPassword": {
-        "description": "Label for reset password action"
-    },
-    "resetPassword": "Reset Password",
-    "@sendResetLink": {
-        "description": "Label for sending reset link"
-    },
-    "sendResetLink": "Send Reset Link",
-    "@passwordResetEmailSent": {
-        "description": "Message shown when password reset email is sent"
-    },
-    "passwordResetEmailSent": "Password reset email sent. Please check your inbox.",
-    "@signInWithGoogle": {
-        "description": "Label for signing in with Google"
-    },
-    "signInWithGoogle": "Sign in with Google",
-    "@versionNotes": {
-        "description": "Version notes for the current release"
-    },
-    "versionNotes": "Version 2.1.0 - AdMob Integration & UI Improvements",
-    "@versionNotesDetails": {
-        "description": "Detailed version notes for the current release"
-    },
-    "versionNotesDetails": "• Added comprehensive AdMob banner ads across all major pages\n• Implemented reusable AdBannerWidget for consistent ad display\n• Added ads to Dashboard, Tools, Community, Profile, and Settings pages\n• Centralized ad configuration with AdConstants for easy management\n• Fixed Android app signing configuration for Google Play Store\n• Improved app drawer navigation consistency across all pages\n• Enhanced user experience with non-intrusive ad placement\n• Optimized app bundle size and performance\n• All ads configured for production revenue generation",
-    "@whatsNew": {
-        "description": "Label for what's new section"
-    },
-    "whatsNew": "What's New",
-    "@adMobIntegration": {
-        "description": "Label for AdMob integration feature"
-    },
-    "adMobIntegration": "AdMob Integration",
-    "@adMobDescription": {
-        "description": "Description of AdMob integration"
-    },
-    "adMobDescription": "Banner ads now appear on all major pages to support app development",
-    "@uiImprovements": {
-        "description": "Label for UI improvements"
-    },
-    "uiImprovements": "UI Improvements",
-    "@uiImprovementsDescription": {
-        "description": "Description of UI improvements"
-    },
-    "uiImprovementsDescription": "Enhanced navigation consistency and user experience across all pages",
-    "@bugFixes": {
-        "description": "Label for bug fixes"
-    },
-    "bugFixes": "Bug Fixes",
-    "@bugFixesDescription": {
-        "description": "Description of bug fixes"
-    },
-    "bugFixesDescription": "Fixed Android app signing issues and navigation inconsistencies"
-} 
+  "@@locale": "en",
+  "appTitle": "My Tool Shed",
+  "dashboard": "Dashboard",
+  "allTools": "All Tools",
+  "community": "Community",
+  "communityTitle": "Community",
+  "profile": "Profile",
+  "myProfile": "My Profile",
+  "settings": "Settings",
+  "logout": "Logout",
+
+  "cancel": "Cancel",
+  "ok": "OK",
+  "done": "Done",
+  "save": "Save",
+  "saveChanges": "Save Changes",
+  "add": "Add",
+  "edit": "Edit",
+  "delete": "Delete",
+  "remove": "Remove",
+  "retry": "Retry",
+  "dismiss": "Dismiss",
+  "submit": "Submit",
+
+  "language": "Language",
+  "english": "English",
+  "spanish": "Spanish",
+  "french": "French",
+  "norwegian": "Norwegian",
+
+  "login": "Login",
+  "signUp": "Sign Up",
+  "email": "Email",
+  "password": "Password",
+  "forgotPassword": "Forgot Password?",
+  "resetPassword": "Reset Password",
+  "sendResetLink": "Send Reset Link",
+  "passwordResetEmailSent": "Password reset email sent. Please check your inbox.",
+  "signInWithGoogle": "Sign in with Google",
+  "enterValidEmail": "Please enter a valid email address",
+  "enterPassword": "Please enter your password",
+  "passwordMinLength": "Password must be at least 6 characters",
+  "googleSignInCancelled": "Google sign-in was cancelled.",
+
+  "borrowTool": "Borrow Tool",
+  "returnTool": "Return Tool",
+  "selectToolToBorrow": "Select Tool to Borrow",
+  "borrowerName": "Borrower Name",
+  "phoneNumber": "Phone Number",
+  "startDate": "Start Date",
+  "returnDate": "Return Date",
+  "endDate": "End Date",
+  "selectDate": "Select Date",
+  "selectStartDate": "Select start date",
+  "selectReturnDate": "Select return date",
+  "enterBorrowerManually": "Enter borrower manually",
+  "chooseCommunityMember": "Choose a community member",
+  "enterBorrowerName": "Enter borrower's name",
+  "enterBorrowerPhone": "Enter borrower's phone",
+  "enterBorrowerEmail": "Enter borrower's email",
+  "borrowNotes": "Borrow Notes",
+  "returnNotes": "Return Notes",
+  "addBorrowNotes": "Add notes about the borrow",
+  "addReturnNotes": "Add notes about the return",
+  "viewBorrowHistory": "View Borrow History",
+  "markAsBorrowed": "Mark as Borrowed",
+  "markAsReturned": "Mark as Returned",
+
+  "noToolsYet": "No tools yet. Add some!",
+  "noToolsAvailable": "No tools are currently borrowed out.",
+  "allToolsBorrowedOrEmpty": "All your tools are currently borrowed out, or you have not added any tools yet.",
+  "overdue": "Overdue",
+  "dueSoon": "Due Soon",
+  "otherBorrowedItems": "Other Borrowed Items",
+  "borrowed": "Borrowed",
+  "available": "Available",
+
+  "days": "{count, plural, =0{today} =1{1 day} other{{count} days}}",
+  "@days": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "overdueBy": "Overdue by {days}",
+  "@overdueBy": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "dueIn": "Due: {days}",
+  "@dueIn": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "brand": "Brand: {brand}",
+  "@brand": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryValue": "Category: {category}",
+  "@categoryValue": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "borrowedBy": "Borrowed by: {name}",
+  "@borrowedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnBy": "Return by: {date}",
+  "@returnBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "toolLentSuccess": "\"{toolName}\" lent to {borrowerName}.",
+  "@toolLentSuccess": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      },
+      "borrowerName": {
+        "type": "String"
+      }
+    }
+  },
+  "toolReturnedSuccess": "\"{toolName}\" marked as returned.",
+  "@toolReturnedSuccess": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+
+  "errorLoadingTools": "Error loading tools: {error}",
+  "@errorLoadingTools": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorLoadingData": "Error loading data: {error}",
+  "@errorLoadingData": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorBorrowingTool": "Error borrowing tool: {error}",
+  "@errorBorrowingTool": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorReturningTool": "Error returning tool: {error}",
+  "@errorReturningTool": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "addNewTool": "Add New Tool",
+  "addTool": "Add Tool",
+  "editTool": "Edit Tool",
+  "editToolTitle": "Edit {toolName}",
+  "@editToolTitle": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTool": "Delete Tool",
+  "deleteToolConfirmation": "Are you sure you want to delete \"{toolName}\"? This will also delete its borrow history and remove it from community sharing.",
+  "@deleteToolConfirmation": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "toolName": "Tool Name",
+  "enterToolName": "Enter tool name",
+  "pleaseEnterToolName": "Please enter a tool name",
+  "brandLabel": "Brand",
+  "selectBrandOptional": "Select brand (optional)",
+  "selectImage": "Select Image",
+  "changeImage": "Change Image",
+  "takePicture": "Take Picture",
+  "takeNewPicture": "Take New Picture",
+  "toolAddedSuccess": "\"{toolName}\" added successfully.",
+  "@toolAddedSuccess": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "toolUpdatedSuccess": "\"{toolName}\" updated successfully.",
+  "@toolUpdatedSuccess": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "toolDeletedSuccess": "\"{toolName}\" deleted successfully.",
+  "@toolDeletedSuccess": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotSelectImage": "Could not select image: {error}",
+  "@couldNotSelectImage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "failedToUploadImage": "Failed to upload image: {error}",
+  "@failedToUploadImage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "failedToAddTool": "Failed to add tool: {error}",
+  "@failedToAddTool": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "failedToUpdateTool": "Failed to update tool: {error}",
+  "@failedToUpdateTool": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "failedToDeleteTool": "Failed to delete tool: {error}",
+  "@failedToDeleteTool": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "fullName": "Full Name",
+  "pleaseEnterFullName": "Please enter your full name",
+  "saveProfile": "Save Profile",
+  "profileUpdatedSuccess": "Profile updated successfully!",
+  "errorUpdatingProfile": "Error updating profile: {error}",
+  "@errorUpdatingProfile": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "emailValue": "Email: {email}",
+  "@emailValue": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "notAvailable": "Not available",
+  "noEmailAvailable": "No email available",
+  "noEmailProvided": "No email provided",
+  "defaultUser": "User",
+
+  "members": "Members",
+  "tools": "Tools",
+  "trustNetwork": "Trust Network",
+  "recommendations": "Recommendations",
+  "searchTools": "Search tools...",
+  "sortTools": "Sort tools",
+  "sortByRating": "Sort by Rating",
+  "sortByName": "Sort by Name",
+  "sortByBrand": "Sort by Brand",
+  "noToolsFound": "No tools found",
+  "tryAdjustingSearchOrFilters": "Try adjusting your search or filters",
+
+  "searchMembers": "Search members...",
+  "searchCommunityMembers": "Search community members...",
+  "noMembersFound": "No members found",
+  "noMembersMatchSearch": "No members match your search",
+  "addTrustedMember": "Add Trusted Member",
+  "addMember": "Add Member",
+  "editProfile": "Edit Profile",
+  "editMyProfile": "Edit My Profile",
+  "name": "Name",
+  "nameRequired": "Name is required",
+  "phone": "Phone",
+  "address": "Address",
+  "bio": "Bio",
+  "about": "About",
+  "enterYourName": "Enter your name",
+  "enterYourEmail": "Enter your email",
+  "enterYourPhone": "Enter your phone number",
+  "enterYourAddress": "Enter your address",
+  "tellUsAboutYourself": "Tell us about yourself",
+
+  "memberAddedToTrust": "{memberName} added to your trust network",
+  "@memberAddedToTrust": {
+    "placeholders": {
+      "memberName": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemovedFromTrust": "Member removed from trusted network",
+  "addToTrustNetwork": "Add to trusted network",
+  "removeFromTrustNetwork": "Remove from trusted network",
+  "errorUpdatingTrust": "Error updating trust status: {error}",
+  "@errorUpdatingTrust": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "trustedByCount": "Trusted by {count} members",
+  "@trustedByCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trustNetworkSummary": "Trusted by {trustedByCount} members • Trusts {trustsCount} members",
+  "@trustNetworkSummary": {
+    "placeholders": {
+      "trustedByCount": {
+        "type": "int"
+      },
+      "trustsCount": {
+        "type": "int"
+      }
+    }
+  },
+  "availableTools": "Available Tools",
+  "noToolsAvailableForBorrowing": "No tools available for borrowing",
+
+  "trustedMembersTab": "Trusted Members",
+  "trustedByTab": "Trusted By",
+  "noTrustedMembers": "You haven't trusted any members yet",
+  "noMembersTrustYou": "No members trust you yet",
+  "noRecommendedToolsYet": "No recommended tools yet",
+  "recommendedToolsHint": "Tools will appear here as you build trust with other community members",
+
+  "ratingsCount": "({count} ratings)",
+  "@ratingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingValue": "Rating: {rating}",
+  "@ratingValue": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "owner": "Owner",
+  "location": "Location",
+  "condition": "Condition",
+  "lastMaintenance": "Last Maintenance",
+  "maintenanceNotes": "Maintenance Notes",
+  "availableForCommunity": "Available for Community",
+  "currentlyBorrowedOut": "Currently Borrowed Out",
+  "borrowRequestsRequireApproval": "Borrow requests require approval",
+  "openForImmediateBorrowing": "Open for immediate borrowing",
+  "ratingsAndReviews": "Ratings & Reviews",
+  "noRatingsYet": "No ratings yet",
+  "ratedByOn": "By {raterName} on {date}",
+  "@ratedByOn": {
+    "placeholders": {
+      "raterName": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+
+  "requestToBorrow": "Request to Borrow",
+  "requestToBorrowTitle": "Request to Borrow {toolName}",
+  "@requestToBorrowTitle": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "notesOptional": "Notes (Optional)",
+  "borrowRequestNotesHint": "Add any additional information about your request",
+  "submitRequest": "Submit Request",
+  "borrowRequestSubmitted": "Borrow request submitted",
+  "failedToSubmitBorrowRequest": "Failed to submit borrow request: {error}",
+  "@failedToSubmitBorrowRequest": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "communitySharingSettings": "Community Sharing Settings",
+  "requireApproval": "Require Approval",
+  "requireApprovalDescription": "Approve each borrow request before allowing the tool to be borrowed",
+  "allowedBorrowers": "Allowed Borrowers",
+  "allCommunityMembersCanBorrow": "All community members can borrow this tool",
+  "addAllowedBorrowers": "Add Allowed Borrowers",
+  "addBorrower": "Add Borrower",
+  "makeAvailable": "Make Available",
+  "stopSharing": "Stop Sharing",
+  "toolAvailableForCommunity": "Tool is now available for community sharing",
+  "failedToUpdateSettings": "Failed to update sharing settings",
+  "noPermissionToUpdate": "You do not have permission to update this tool",
+  "toolNotFound": "Tool not found in database",
+  "networkError": "Network error. Please check your connection",
+  "removeFromCommunity": "Remove from Community",
+  "removeFromCommunityConfirmation": "Are you sure you want to remove this tool from community sharing? This will prevent other members from borrowing it.",
+  "toolRemovedFromSharing": "Tool removed from community sharing",
+  "failedToRemoveFromCommunity": "Failed to remove tool from community"
+}

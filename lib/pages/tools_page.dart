@@ -1,20 +1,17 @@
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
-// import 'package:intl/intl.dart';
 import 'package:my_tool_shed/models/tool.dart';
+import 'package:my_tool_shed/pages/community/tool_details_page.dart';
 import 'package:my_tool_shed/services/firestore_service.dart';
-// import 'package:my_tool_shed/services/notification_service.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
-import 'package:my_tool_shed/pages/community/tool_details_page.dart'; // Added for ToolDetailsPage
-// import 'package:my_tool_shed/widgets/language_selector.dart'; // Added for LanguageSelector
-import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // Added for AppLocalizations
+import 'package:my_tool_shed/services/notification_service.dart';
 import 'package:my_tool_shed/services/storage_service.dart';
-import 'package:my_tool_shed/widgets/app_drawer.dart';
-import 'package:my_tool_shed/widgets/ad_banner_widget.dart';
 import 'package:my_tool_shed/utils/ad_constants.dart';
+import 'package:my_tool_shed/utils/date_formatter.dart';
+import 'package:my_tool_shed/widgets/ad_banner_widget.dart';
+import 'package:my_tool_shed/widgets/app_drawer.dart';
+import 'package:my_tool_shed/widgets/tool_image.dart';
 
 class ToolsPage extends StatefulWidget {
   final Function(Locale) onLocaleChanged;
@@ -30,121 +27,172 @@ class ToolsPage extends StatefulWidget {
 
 class _ToolsPageState extends State<ToolsPage> {
   final FirestoreService _firestoreService = FirestoreService();
+  late final Stream<List<Tool>> _toolsStream =
+      _firestoreService.getToolsStream();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  String? _selectedBrand;
-  final List<String> _brandOptions = [
+
+  final List<String> _brandOptions = const [
     'DeWalt',
     'Milwaukee',
     'Makita',
     'Bosch',
     'Ryobi',
+    'Festool',
+    'Metabo',
+    'Hikoki',
     'Black+Decker',
     'Craftsman',
     'Husky',
     'Kobalt',
     'Ridgid',
-    'Other'
+    'Other',
   ];
 
-  @override
-  void initState() {
-    super.initState();
-  }
+  bool get _supportsCameraCapture =>
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
-  @override
-  void dispose() {
-    super.dispose();
+  String _resolveOwnerName() {
+    final user = _firestoreService.currentUser;
+    final displayName = user?.displayName?.trim();
+    if (displayName != null && displayName.isNotEmpty) {
+      return displayName;
+    }
+    final emailPrefix = user?.email?.split('@').first.trim();
+    if (emailPrefix != null && emailPrefix.isNotEmpty) {
+      return emailPrefix;
+    }
+    return 'Tool Owner';
   }
 
   (String, Color) _getToolStatus(Tool tool, BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final now = DateTime.now();
     if (tool.isBorrowed && tool.returnDate != null) {
-      final daysUntilDue = tool.returnDate!.difference(now).inDays;
+      final daysUntilDue = DateFormatter.daysUntilDue(tool.returnDate!);
       if (daysUntilDue < 0) {
-        return (l10n.overdueBy(daysUntilDue.abs().toString()), Colors.red);
+        return (l10n.overdueBy(l10n.days(-daysUntilDue)), Colors.red);
       } else if (daysUntilDue <= 7) {
-        return (l10n.dueIn(daysUntilDue.toString()), Colors.orange);
+        return (l10n.dueIn(l10n.days(daysUntilDue)), Colors.orange);
       }
     }
-    return (tool.isBorrowed ? l10n.borrowed : l10n.available, Colors.green);
+    return (
+      tool.isBorrowed ? l10n.borrowed : l10n.available,
+      tool.isBorrowed ? Colors.blueGrey : Colors.green,
+    );
   }
 
-  void _showAddToolDialog() {
+  Widget _buildDialogImagePreview({
+    required Uint8List? pickedBytes,
+    required String? existingUrl,
+  }) {
+    if (pickedBytes == null && (existingUrl == null || existingUrl.isEmpty)) {
+      return const SizedBox.shrink();
+    }
+
+    Widget imageWidget;
+    if (pickedBytes != null) {
+      imageWidget = Image.memory(
+        pickedBytes,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) =>
+            const Icon(Icons.construction, size: 40),
+      );
+    } else {
+      imageWidget = ToolImage(
+        imageUrl: existingUrl,
+        fit: BoxFit.cover,
+        placeholderIconSize: 40,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        height: 120,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: imageWidget,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAddToolDialog() async {
+    final l10n = AppLocalizations.of(context)!;
     final nameController = TextEditingController();
-    String? tempImagePath;
-    _selectedBrand = null;
+    String? selectedBrand;
+    XFile? pickedImageFile;
+    Uint8List? pickedImageBytes;
+    bool isSaving = false;
+    String? validationError;
 
-    showDialog(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return StatefulBuilder(
-          builder: (dialogContext, setDialogState) {
-            Future<void> handleImageSelection() async {
-              final ImagePicker picker = ImagePicker();
-              final XFile? image =
-                  await picker.pickImage(source: ImageSource.gallery);
-              if (image != null) {
+    try {
+      await showDialog(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          return StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              Future<void> pickImage(ImageSource source) async {
                 try {
-                  final Directory appDir =
-                      await getApplicationDocumentsDirectory();
-                  final String fileName = p.basename(image.path);
-                  final String newPath = p.join(appDir.path, fileName);
-                  final File newImageFile =
-                      await File(image.path).copy(newPath);
-                  if (dialogContext.mounted) {
-                    setDialogState(() => tempImagePath = newImageFile.path);
+                  final ImagePicker picker = ImagePicker();
+                  final XFile? image = await picker.pickImage(
+                    source: source,
+                    maxWidth: 1400,
+                    imageQuality: 85,
+                  );
+                  if (image != null) {
+                    final bytes = await image.readAsBytes();
+                    if (dialogContext.mounted) {
+                      setDialogState(() {
+                        pickedImageFile = image;
+                        pickedImageBytes = bytes;
+                      });
+                    }
                   }
-                } catch (_) {
-                  if (dialogContext.mounted) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                            content: Text('Error processing image')));
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.couldNotSelectImage('$e'))),
+                    );
                   }
                 }
               }
-            }
 
-            Future<void> handleTakePicture() async {
-              final ImagePicker picker = ImagePicker();
-              final XFile? image =
-                  await picker.pickImage(source: ImageSource.camera);
-              if (image != null) {
-                try {
-                  final Directory appDir =
-                      await getApplicationDocumentsDirectory();
-                  final String fileName = p.basename(image.path);
-                  final String newPath = p.join(appDir.path, fileName);
-                  final File newImageFile =
-                      await File(image.path).copy(newPath);
-                  if (dialogContext.mounted) {
-                    setDialogState(() => tempImagePath = newImageFile.path);
-                  }
-                } catch (_) {
-                  if (dialogContext.mounted) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                            content: Text('Error processing image')));
-                  }
+              Future<void> handleAddTool() async {
+                final String name = nameController.text.trim();
+                if (name.isEmpty) {
+                  setDialogState(() {
+                    validationError = l10n.pleaseEnterToolName;
+                  });
+                  return;
                 }
-              }
-            }
 
-            Future<void> handleAddTool() async {
-              final String name = nameController.text.trim();
-              if (name.isNotEmpty) {
+                setDialogState(() {
+                  isSaving = true;
+                  validationError = null;
+                });
+
                 String? imageUrl;
-                if (tempImagePath != null) {
+                if (pickedImageFile != null) {
                   try {
                     final storageService = StorageService();
                     imageUrl = await storageService.uploadToolImage(
-                      File(tempImagePath!),
+                      pickedImageFile!,
                       DateTime.now().millisecondsSinceEpoch.toString(),
                     );
                   } catch (e) {
                     if (dialogContext.mounted) {
-                      ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        SnackBar(content: Text('Failed to upload image: $e')),
+                      setDialogState(() => isSaving = false);
+                    }
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.failedToUploadImage('$e'))),
                       );
                     }
                     return;
@@ -155,10 +203,9 @@ class _ToolsPageState extends State<ToolsPage> {
                   id: '',
                   name: name,
                   imagePath: imageUrl,
-                  brand: _selectedBrand,
+                  brand: selectedBrand,
                   ownerId: _firestoreService.currentUser?.uid ?? 'unknown',
-                  ownerName: _firestoreService.currentUser?.displayName ??
-                      'Unknown User',
+                  ownerName: _resolveOwnerName(),
                   isAvailableForCommunity: false,
                   allowedBorrowers: const [],
                   communityRating: 0.0,
@@ -166,312 +213,373 @@ class _ToolsPageState extends State<ToolsPage> {
                   requiresApproval: true,
                   lastMaintenanceDate: DateTime.now(),
                 );
+
                 try {
                   await _firestoreService.addTool(newTool);
                   if (dialogContext.mounted) {
                     Navigator.of(dialogContext).pop();
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                          content: Text(
-                              '\\"${newTool.name}\\" added successfully.')),
+                        content: Text(l10n.toolAddedSuccess(newTool.name)),
+                      ),
                     );
                   }
                 } catch (e) {
                   if (dialogContext.mounted) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                      SnackBar(content: Text('Failed to add tool: $e')),
+                    setDialogState(() => isSaving = false);
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.failedToAddTool('$e'))),
                     );
                   }
                 }
               }
-            }
 
-            return AlertDialog(
-              title: const Text('Add New Tool'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    TextField(
+              return AlertDialog(
+                title: Text(l10n.addNewTool),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      TextField(
                         controller: nameController,
-                        decoration:
-                            const InputDecoration(hintText: "Enter tool name"),
-                        autofocus: true),
-                    const SizedBox(height: 15),
-                    DropdownButtonFormField<String>(
-                      decoration: const InputDecoration(labelText: 'Brand'),
-                      value: _selectedBrand,
-                      hint: const Text('Select brand (optional)'),
-                      items: _brandOptions
-                          .map<DropdownMenuItem<String>>((String value) {
-                        return DropdownMenuItem<String>(
-                            value: value, child: Text(value));
-                      }).toList(),
-                      onChanged: (String? newValue) =>
-                          setDialogState(() => _selectedBrand = newValue),
-                    ),
-                    const SizedBox(height: 15),
-                    if (tempImagePath != null)
-                      Container(
-                        height: 100,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
+                        decoration: InputDecoration(
+                          labelText: l10n.toolName,
+                          hintText: l10n.enterToolName,
+                          errorText: validationError,
+                          border: const OutlineInputBorder(),
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: tempImagePath!.startsWith('http') ||
-                                  tempImagePath!.startsWith('https') ||
-                                  tempImagePath!.startsWith('gs://')
-                              ? Image.network(
-                                  tempImagePath!.startsWith('gs://')
-                                      ? 'https://storage.googleapis.com/${tempImagePath!.substring(5)}'
-                                      : tempImagePath!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.construction, size: 40),
-                                )
-                              : Image.file(
-                                  File(tempImagePath!),
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.construction, size: 40),
-                                ),
-                        ),
+                        autofocus: true,
                       ),
-                    TextButton.icon(
+                      const SizedBox(height: 15),
+                      DropdownButtonFormField<String>(
+                        decoration: InputDecoration(
+                          labelText: l10n.brandLabel,
+                          border: const OutlineInputBorder(),
+                        ),
+                        initialValue: selectedBrand,
+                        hint: Text(l10n.selectBrandOptional),
+                        items: _brandOptions
+                            .map<DropdownMenuItem<String>>((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value),
+                          );
+                        }).toList(),
+                        onChanged: isSaving
+                            ? null
+                            : (String? newValue) =>
+                                setDialogState(() => selectedBrand = newValue),
+                      ),
+                      const SizedBox(height: 15),
+                      _buildDialogImagePreview(
+                        pickedBytes: pickedImageBytes,
+                        existingUrl: null,
+                      ),
+                      TextButton.icon(
                         icon: const Icon(Icons.image_search),
-                        label: const Text('Select Image'),
-                        onPressed: handleImageSelection),
-                    TextButton.icon(
-                        icon: const Icon(Icons.camera_alt),
-                        label: const Text('Take Picture'),
-                        onPressed: handleTakePicture),
-                  ],
+                        label: Text(l10n.selectImage),
+                        onPressed: isSaving
+                            ? null
+                            : () => pickImage(ImageSource.gallery),
+                      ),
+                      if (_supportsCameraCapture)
+                        TextButton.icon(
+                          icon: const Icon(Icons.camera_alt),
+                          label: Text(l10n.takePicture),
+                          onPressed: isSaving
+                              ? null
+                              : () => pickImage(ImageSource.camera),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              actions: <Widget>[
-                TextButton(
-                    child: const Text('Cancel'),
-                    onPressed: () => Navigator.of(dialogContext).pop()),
-                TextButton(onPressed: handleAddTool, child: const Text('Add')),
-              ],
-            );
-          },
-        );
-      },
-    );
+                actions: <Widget>[
+                  TextButton(
+                    onPressed:
+                        isSaving ? null : () => Navigator.of(dialogContext).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  ElevatedButton(
+                    onPressed: isSaving ? null : handleAddTool,
+                    child: isSaving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(l10n.add),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      nameController.dispose();
+    }
   }
 
-  void _showEditToolDetailsDialog(Tool tool) {
+  Future<void> _showEditToolDetailsDialog(Tool tool) async {
+    final l10n = AppLocalizations.of(context)!;
     final nameController = TextEditingController(text: tool.name);
-    String? tempImagePath = tool.imagePath;
-    String? currentSelectedBrand = tool.brand;
+    String? currentSelectedBrand =
+        _brandOptions.contains(tool.brand) ? tool.brand : null;
+    XFile? pickedImageFile;
+    Uint8List? pickedImageBytes;
+    bool isSaving = false;
+    String? validationError;
 
-    showDialog(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return StatefulBuilder(
-          builder: (dialogContext, setDialogState) {
-            Future<void> handleImageSelection() async {
-              final ImagePicker picker = ImagePicker();
-              final XFile? image =
-                  await picker.pickImage(source: ImageSource.gallery);
-              if (image != null) {
+    try {
+      await showDialog(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          return StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              Future<void> pickImage(ImageSource source) async {
                 try {
-                  final Directory appDir =
-                      await getApplicationDocumentsDirectory();
-                  final String fileName = p.basename(image.path);
-                  final String newPath = p.join(appDir.path, fileName);
-                  final File newImageFile =
-                      await File(image.path).copy(newPath);
-                  if (dialogContext.mounted) {
-                    setDialogState(() => tempImagePath = newImageFile.path);
+                  final ImagePicker picker = ImagePicker();
+                  final XFile? image = await picker.pickImage(
+                    source: source,
+                    maxWidth: 1400,
+                    imageQuality: 85,
+                  );
+                  if (image != null) {
+                    final bytes = await image.readAsBytes();
+                    if (dialogContext.mounted) {
+                      setDialogState(() {
+                        pickedImageFile = image;
+                        pickedImageBytes = bytes;
+                      });
+                    }
                   }
-                } catch (_) {
-                  if (dialogContext.mounted) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                            content: Text('Error processing image')));
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.couldNotSelectImage('$e'))),
+                    );
                   }
                 }
               }
-            }
 
-            Future<void> handleTakePicture() async {
-              final ImagePicker picker = ImagePicker();
-              final XFile? image =
-                  await picker.pickImage(source: ImageSource.camera);
-              if (image != null) {
-                try {
-                  final Directory appDir =
-                      await getApplicationDocumentsDirectory();
-                  final String fileName = p.basename(image.path);
-                  final String newPath = p.join(appDir.path, fileName);
-                  final File newImageFile =
-                      await File(image.path).copy(newPath);
-                  if (dialogContext.mounted) {
-                    setDialogState(() => tempImagePath = newImageFile.path);
-                  }
-                } catch (_) {
-                  if (dialogContext.mounted) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                            content: Text('Error processing image')));
-                  }
+              Future<void> handleUpdateToolDetails() async {
+                final String name = nameController.text.trim();
+                if (name.isEmpty) {
+                  setDialogState(() {
+                    validationError = l10n.pleaseEnterToolName;
+                  });
+                  return;
                 }
-              }
-            }
 
-            Future<void> handleUpdateToolDetails() async {
-              final String name = nameController.text.trim();
-              if (name.isNotEmpty) {
+                setDialogState(() {
+                  isSaving = true;
+                  validationError = null;
+                });
+
                 String? imageUrl = tool.imagePath;
-                if (tempImagePath != null && tempImagePath != tool.imagePath) {
+                if (pickedImageFile != null) {
                   try {
                     final storageService = StorageService();
-                    // Delete old image if it exists
-                    if (tool.imagePath != null) {
-                      await storageService.deleteToolImage(tool.imagePath!);
-                    }
-                    // Upload new image
                     imageUrl = await storageService.uploadToolImage(
-                      File(tempImagePath!),
+                      pickedImageFile!,
                       DateTime.now().millisecondsSinceEpoch.toString(),
                     );
+                    if (tool.imagePath != null &&
+                        tool.imagePath != imageUrl) {
+                      await storageService.deleteToolImage(tool.imagePath);
+                    }
                   } catch (e) {
                     if (dialogContext.mounted) {
-                      ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        SnackBar(content: Text('Failed to upload image: $e')),
+                      setDialogState(() => isSaving = false);
+                    }
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.failedToUploadImage('$e'))),
                       );
                     }
                     return;
                   }
                 }
 
-                final updatedTool = Tool(
-                  id: tool.id,
+                final updatedTool = tool.copyWith(
                   name: name,
                   imagePath: imageUrl,
-                  brand: currentSelectedBrand,
-                  isBorrowed: tool.isBorrowed,
-                  returnDate: tool.returnDate,
-                  borrowedBy: tool.borrowedBy,
-                  borrowHistory: tool.borrowHistory,
-                  borrowerPhone: tool.borrowerPhone,
-                  borrowerEmail: tool.borrowerEmail,
-                  notes: tool.notes,
-                  qrCode: tool.qrCode,
-                  category: tool.category,
-                  ownerId: tool.ownerId,
-                  ownerName: tool.ownerName,
-                  isAvailableForCommunity: tool.isAvailableForCommunity,
+                  brand: currentSelectedBrand ?? tool.brand,
                   allowedBorrowers: List<String>.from(tool.allowedBorrowers),
-                  communityRating: tool.communityRating,
-                  totalCommunityRatings: tool.totalCommunityRatings,
-                  requiresApproval: tool.requiresApproval,
-                  location: tool.location,
-                  condition: tool.condition,
-                  lastMaintenanceDate: tool.lastMaintenanceDate,
-                  maintenanceNotes: tool.maintenanceNotes,
                 );
+
                 try {
                   await _firestoreService.updateTool(updatedTool);
                   if (dialogContext.mounted) {
                     Navigator.of(dialogContext).pop();
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                          content: Text(
-                              '\\"${updatedTool.name}\\" updated successfully.')),
+                        content: Text(l10n.toolUpdatedSuccess(updatedTool.name)),
+                      ),
                     );
                   }
                 } catch (e) {
                   if (dialogContext.mounted) {
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                      SnackBar(content: Text('Failed to update tool: $e')),
+                    setDialogState(() => isSaving = false);
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.failedToUpdateTool('$e'))),
                     );
                   }
+                }
+              }
+
+              return AlertDialog(
+                title: Text(l10n.editToolTitle(tool.name)),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      TextField(
+                        controller: nameController,
+                        decoration: InputDecoration(
+                          labelText: l10n.toolName,
+                          errorText: validationError,
+                          border: const OutlineInputBorder(),
+                        ),
+                        autofocus: true,
+                      ),
+                      const SizedBox(height: 15),
+                      DropdownButtonFormField<String>(
+                        decoration: InputDecoration(
+                          labelText: l10n.brandLabel,
+                          border: const OutlineInputBorder(),
+                        ),
+                        initialValue: currentSelectedBrand,
+                        hint: Text(l10n.selectBrandOptional),
+                        items: _brandOptions
+                            .map<DropdownMenuItem<String>>((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value),
+                          );
+                        }).toList(),
+                        onChanged: isSaving
+                            ? null
+                            : (String? newValue) => setDialogState(
+                                () => currentSelectedBrand = newValue),
+                      ),
+                      const SizedBox(height: 15),
+                      _buildDialogImagePreview(
+                        pickedBytes: pickedImageBytes,
+                        existingUrl: tool.imagePath,
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.image_search),
+                        label: Text(l10n.changeImage),
+                        onPressed: isSaving
+                            ? null
+                            : () => pickImage(ImageSource.gallery),
+                      ),
+                      if (_supportsCameraCapture)
+                        TextButton.icon(
+                          icon: const Icon(Icons.camera_alt),
+                          label: Text(l10n.takeNewPicture),
+                          onPressed: isSaving
+                              ? null
+                              : () => pickImage(ImageSource.camera),
+                        ),
+                    ],
+                  ),
+                ),
+                actions: <Widget>[
+                  TextButton(
+                    onPressed:
+                        isSaving ? null : () => Navigator.of(dialogContext).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  ElevatedButton(
+                    onPressed: isSaving ? null : handleUpdateToolDetails,
+                    child: isSaving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(l10n.saveChanges),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      nameController.dispose();
+    }
+  }
+
+  void _deleteTool(Tool tool) {
+    final l10n = AppLocalizations.of(context)!;
+    bool isDeleting = false;
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            Future<void> handleDelete() async {
+              setDialogState(() => isDeleting = true);
+              try {
+                await _firestoreService.deleteTool(tool.id);
+                await StorageService().deleteToolImage(tool.imagePath);
+                await NotificationService().cancelToolNotifications(tool);
+
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(l10n.toolDeletedSuccess(tool.name)),
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.failedToDeleteTool('$e'))),
+                  );
                 }
               }
             }
 
             return AlertDialog(
-              title: Text('Edit ${tool.name}'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    TextField(
-                        controller: nameController,
-                        decoration:
-                            const InputDecoration(labelText: "Tool Name"),
-                        autofocus: true),
-                    const SizedBox(height: 15),
-                    DropdownButtonFormField<String>(
-                      decoration: const InputDecoration(labelText: 'Brand'),
-                      value: currentSelectedBrand,
-                      hint: const Text('Select brand (optional)'),
-                      items: _brandOptions
-                          .map<DropdownMenuItem<String>>((String value) {
-                        return DropdownMenuItem<String>(
-                            value: value, child: Text(value));
-                      }).toList(),
-                      onChanged: (String? newValue) =>
-                          setDialogState(() => currentSelectedBrand = newValue),
-                    ),
-                    const SizedBox(height: 15),
-                    if (tempImagePath != null)
-                      Container(
-                        height: 100,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: tempImagePath!.startsWith('http') ||
-                                  tempImagePath!.startsWith('https') ||
-                                  tempImagePath!.startsWith('gs://')
-                              ? Image.network(
-                                  tempImagePath!.startsWith('gs://')
-                                      ? 'https://storage.googleapis.com/${tempImagePath!.substring(5)}'
-                                      : tempImagePath!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.construction, size: 40),
-                                )
-                              : Image.file(
-                                  File(tempImagePath!),
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.construction, size: 40),
-                                ),
-                        ),
-                      ),
-                    TextButton.icon(
-                        icon: const Icon(Icons.image_search),
-                        label: const Text('Change Image'),
-                        onPressed: handleImageSelection),
-                    TextButton.icon(
-                        icon: const Icon(Icons.camera_alt),
-                        label: const Text('Take New Picture'),
-                        onPressed: handleTakePicture),
-                  ],
-                ),
-              ),
+              title: Text(l10n.deleteTool),
+              content: Text(l10n.deleteToolConfirmation(tool.name)),
               actions: <Widget>[
                 TextButton(
-                    child: const Text('Cancel'),
-                    onPressed: () => Navigator.of(dialogContext).pop()),
+                  onPressed:
+                      isDeleting ? null : () => Navigator.of(dialogContext).pop(),
+                  child: Text(l10n.cancel),
+                ),
                 TextButton(
-                    onPressed: handleUpdateToolDetails,
-                    child: const Text('Save Changes')),
+                  onPressed: isDeleting ? null : handleDelete,
+                  child: isDeleting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          l10n.delete,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                ),
               ],
             );
           },
@@ -480,83 +588,35 @@ class _ToolsPageState extends State<ToolsPage> {
     );
   }
 
-  void _deleteTool(Tool tool) {
-    showDialog(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        Future<void> handleDelete() async {
-          try {
-            await _firestoreService.deleteAllBorrowHistoryForTool(tool.id);
-            await _firestoreService.deleteTool(tool.id);
-
-            if (dialogContext.mounted) {
-              Navigator.of(dialogContext).pop();
-              ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(
-                  content: Text('"${tool.name}" deleted successfully.')));
-            }
-          } catch (e) {
-            if (dialogContext.mounted) {
-              Navigator.of(dialogContext).pop();
-              ScaffoldMessenger.of(dialogContext).showSnackBar(
-                SnackBar(content: Text('Failed to delete tool: $e')),
-              );
-            }
-          }
-        }
-
-        return AlertDialog(
-          title: const Text('Delete Tool'),
-          content: Text(
-              'Are you sure you want to delete "${tool.name}"? This will also delete its borrow history and cannot be undone.'),
-          actions: <Widget>[
-            TextButton(
-                child: const Text('Cancel'),
-                onPressed: () => Navigator.of(dialogContext).pop()),
-            TextButton(
-                onPressed: handleDelete,
-                child:
-                    const Text('Delete', style: TextStyle(color: Colors.red))),
-          ],
-        );
-      },
-    );
-  }
-
   Widget _buildToolTile(Tool tool) {
+    final l10n = AppLocalizations.of(context)!;
     final (statusText, statusColor) = _getToolStatus(tool, context);
+
     return ListTile(
-      leading: tool.imagePath != null
-          ? SizedBox(
-              width: 50,
-              height: 50,
-              child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8.0),
-                  child: Image.network(
-                    tool.imagePath!,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return const Center(child: CircularProgressIndicator());
-                    },
-                    errorBuilder: (context, error, stackTrace) =>
-                        const Icon(Icons.construction, size: 40),
-                  )))
-          : const Icon(Icons.construction, size: 40),
+      leading: ToolImage(
+        imageUrl: tool.imagePath,
+        width: 50,
+        height: 50,
+        borderRadius: BorderRadius.circular(8.0),
+        placeholderIconSize: 40,
+      ),
       title: Text(tool.name),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(statusText,
-              style:
-                  TextStyle(color: statusColor, fontWeight: FontWeight.bold)),
+          Text(
+            statusText,
+            style: TextStyle(color: statusColor, fontWeight: FontWeight.bold),
+          ),
           if (tool.brand != null && tool.brand!.isNotEmpty)
-            Text('Brand: ${tool.brand}'),
+            Text(l10n.brand(tool.brand!)),
           if (tool.isBorrowed && tool.borrowedBy != null)
-            Text('Borrowed by: ${tool.borrowedBy}'),
+            Text(l10n.borrowedBy(tool.borrowedBy!)),
           if (tool.category != null)
-            Text('Category: ${tool.category}',
-                style:
-                    TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            Text(
+              l10n.categoryValue(tool.category!),
+              style: TextStyle(color: Theme.of(context).colorScheme.secondary),
+            ),
         ],
       ),
       trailing: Row(
@@ -565,12 +625,12 @@ class _ToolsPageState extends State<ToolsPage> {
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => _showEditToolDetailsDialog(tool),
-            tooltip: 'Edit Tool',
+            tooltip: l10n.editTool,
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
             onPressed: () => _deleteTool(tool),
-            tooltip: 'Delete Tool',
+            tooltip: l10n.deleteTool,
           ),
         ],
       ),
@@ -605,20 +665,22 @@ class _ToolsPageState extends State<ToolsPage> {
         children: [
           Expanded(
             child: StreamBuilder<List<Tool>>(
-              stream: _firestoreService.getToolsStream(),
+              stream: _toolsStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (snapshot.hasError) {
-                  return Center(child: Text('Error: ${snapshot.error}'));
+                  return Center(
+                    child: Text(l10n.errorLoadingTools('${snapshot.error}')),
+                  );
                 }
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return Center(
-                      child: Text(AppLocalizations.of(context)!.noToolsYet));
+                  return Center(child: Text(l10n.noToolsYet));
                 }
                 final tools = snapshot.data!;
                 return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 80),
                   itemCount: tools.length,
                   itemBuilder: (context, index) {
                     return _buildToolTile(tools[index]);
@@ -630,7 +692,6 @@ class _ToolsPageState extends State<ToolsPage> {
           AdBannerWidget(
             adUnitId: AdConstants.getAdUnitId(
               AdConstants.toolsBannerAdUnitId,
-              isDebug: false, // Set to true for test ads, false for production
             ),
           ),
         ],
@@ -638,7 +699,7 @@ class _ToolsPageState extends State<ToolsPage> {
       floatingActionButton: FloatingActionButton(
         heroTag: 'add_tool_tools_page',
         onPressed: _showAddToolDialog,
-        tooltip: 'Add Tool',
+        tooltip: l10n.addTool,
         child: const Icon(Icons.add),
       ),
     );

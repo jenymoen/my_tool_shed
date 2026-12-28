@@ -1,0 +1,17 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{userId}/tool_images/{allPaths=**} {
+      // Authenticated community members can view tool images
+      allow read: if request.auth != null;
+
+      // Only the folder owner can upload (max 10 MB images) or delete their tool images
+      allow write: if request.auth != null &&
+        request.auth.uid == userId &&
+        (request.resource == null ||
+         (request.resource.size < 10 * 1024 * 1024 &&
+          request.resource.contentType.matches('image/.*')));
+    }
+  }
+}

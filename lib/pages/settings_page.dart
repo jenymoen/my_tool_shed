@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
 import 'package:my_tool_shed/widgets/language_selector.dart';
 import '../widgets/ad_banner_widget.dart';
 import '../utils/ad_constants.dart';
@@ -38,7 +38,6 @@ class SettingsPage extends StatelessWidget {
           AdBannerWidget(
             adUnitId: AdConstants.getAdUnitId(
               AdConstants.settingsBannerAdUnitId,
-              isDebug: false, // Set to true for test ads, false for production
             ),
           ),
         ],

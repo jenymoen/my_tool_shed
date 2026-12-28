@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
 import 'package:my_tool_shed/models/community_member.dart';
+import 'package:my_tool_shed/widgets/member_avatar.dart';
 
 class MemberCard extends StatelessWidget {
   final CommunityMember member;
@@ -13,6 +15,8 @@ class MemberCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: InkWell(
@@ -24,17 +28,10 @@ class MemberCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
+                  MemberAvatar(
+                    photoUrl: member.photoUrl,
+                    fallbackInitial: member.initial,
                     radius: 30,
-                    backgroundImage: member.photoUrl != null
-                        ? NetworkImage(member.photoUrl!)
-                        : null,
-                    child: member.photoUrl == null
-                        ? Text(
-                            member.name[0].toUpperCase(),
-                            style: const TextStyle(fontSize: 24),
-                          )
-                        : null,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -48,10 +45,10 @@ class MemberCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.star,
                               size: 16,
-                              color: Theme.of(context).colorScheme.secondary,
+                              color: Colors.amber,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -98,7 +95,7 @@ class MemberCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Trusted by ${member.trustedBy.length} members',
+                    l10n.trustedByCount(member.trustedBy.length),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ],

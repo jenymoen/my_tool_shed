@@ -45,5 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>My Tool Shed needs camera access to take photos of your tools.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>My Tool Shed needs photo library access to select images for your tools.</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-5326232965412305~3347511713</string>
 </dict>
 </plist>

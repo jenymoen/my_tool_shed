@@ -65,10 +65,8 @@ android {
         applicationId "com.lumin.my_tool_shed"
         minSdkVersion 23
         targetSdkVersion 36
-        //versionCode flutterVersionCode.toInteger()
-        //versionName flutterVersionName
-        versionCode 5
-        versionName "3.0.2"
+        versionCode flutterVersionCode.toInteger()
+        versionName flutterVersionName
     }
 
     buildTypes {
@@ -81,7 +79,6 @@ android {
 }
 
 dependencies {
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlin_version"
 }
 
 configurations.all {

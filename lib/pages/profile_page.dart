@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
+import 'package:my_tool_shed/models/community_member.dart';
 import 'package:my_tool_shed/services/auth_service.dart';
-import '../widgets/ad_banner_widget.dart';
+import 'package:my_tool_shed/services/community_service.dart';
 import '../utils/ad_constants.dart';
+import '../widgets/ad_banner_widget.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/member_avatar.dart';
 
 class ProfilePage extends StatefulWidget {
   final Function(Locale) onLocaleChanged;
@@ -15,6 +19,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   final AuthService _authService = AuthService();
+  final CommunityService _communityService = CommunityService();
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   User? _currentUser;
@@ -31,44 +36,72 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _updateProfile() async {
-    if (_formKey.currentState!.validate()) {
-      if (_currentUser == null) return;
-      setState(() => _isLoading = true);
-      try {
-        await _currentUser!.updateDisplayName(_nameController.text.trim());
-        // Refresh the user data to ensure changes are reflected
-        await _authService.refreshCurrentUser();
-        _currentUser = _authService.currentUser; // Re-fetch to get updated info
+    if (!_formKey.currentState!.validate()) return;
+    if (_currentUser == null) return;
 
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Profile updated successfully!')),
-          );
-          setState(() {
-            // Update UI with new name
-            _nameController.text = _currentUser!.displayName ?? '';
-          });
-        }
-      } on FirebaseAuthException catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error updating profile: ${e.message}')),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isLoading = false);
-        }
+    final l10n = AppLocalizations.of(context)!;
+    final newName = _nameController.text.trim();
+    setState(() => _isLoading = true);
+    try {
+      await _currentUser!.updateDisplayName(newName);
+
+      final existingMember =
+          await _communityService.getCommunityMember(_currentUser!.uid);
+      final updatedMember = (existingMember ??
+              CommunityMember(
+                id: _currentUser!.uid,
+                name: newName,
+                email: _currentUser!.email,
+                photoUrl: _currentUser!.photoURL,
+              ))
+          .copyWith(
+        name: newName,
+        email: _currentUser!.email,
+        photoUrl: _currentUser!.photoURL,
+      );
+      await _communityService.updateCommunityMember(updatedMember);
+
+      await _authService.refreshCurrentUser();
+      _currentUser = _authService.currentUser;
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.profileUpdatedSuccess)),
+        );
+        setState(() {
+          _nameController.text = _currentUser?.displayName ?? newName;
+        });
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.errorUpdatingProfile(e.message ?? e.code)),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.errorUpdatingProfile('$e'))),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final photoUrl = _currentUser?.photoURL;
+
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(
-        title: const Text('My Profile'),
+        title: Text(l10n.myProfile),
         leading: IconButton(
           icon: const Icon(Icons.menu),
           onPressed: () => _scaffoldKey.currentState?.openDrawer(),
@@ -80,61 +113,59 @@ class _ProfilePageState extends State<ProfilePage> {
           Expanded(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      if (_currentUser?.photoURL != null)
-                        CircleAvatar(
-                          radius: 50,
-                          backgroundImage:
-                              NetworkImage(_currentUser!.photoURL!),
-                          child: _currentUser!.photoURL == null
-                              ? const Icon(Icons.person, size: 50)
-                              : null,
+                padding: const EdgeInsets.all(24.0),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Center(
+                          child: MemberAvatar(
+                            photoUrl: photoUrl,
+                            fallbackInitial: _currentUser?.displayName,
+                            radius: 50,
+                          ),
                         ),
-                      if (_currentUser?.photoURL == null)
-                        const CircleAvatar(
-                          radius: 50,
-                          child: Icon(Icons.person, size: 50),
+                        const SizedBox(height: 20),
+                        Text(
+                          l10n.emailValue(
+                            _currentUser?.email ?? l10n.notAvailable,
+                          ),
+                          style: Theme.of(context).textTheme.titleMedium,
+                          textAlign: TextAlign.center,
                         ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Email: ${_currentUser?.email ?? 'Not available'}',
-                        style: Theme.of(context).textTheme.titleMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      TextFormField(
-                        controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Full Name',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.person_outline),
+                        const SizedBox(height: 24),
+                        TextFormField(
+                          controller: _nameController,
+                          decoration: InputDecoration(
+                            labelText: l10n.fullName,
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.person_outline),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return l10n.pleaseEnterFullName;
+                            }
+                            return null;
+                          },
                         ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter your full name';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      _isLoading
-                          ? const Center(child: CircularProgressIndicator())
-                          : ElevatedButton.icon(
-                              icon: const Icon(Icons.save),
-                              label: const Text('Save Profile'),
-                              onPressed: _updateProfile,
-                              style: ElevatedButton.styleFrom(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16.0),
+                        const SizedBox(height: 24),
+                        _isLoading
+                            ? const Center(child: CircularProgressIndicator())
+                            : FilledButton.icon(
+                                icon: const Icon(Icons.save),
+                                label: Text(l10n.saveProfile),
+                                onPressed: _updateProfile,
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 16.0),
+                                ),
                               ),
-                            ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -143,7 +174,6 @@ class _ProfilePageState extends State<ProfilePage> {
           AdBannerWidget(
             adUnitId: AdConstants.getAdUnitId(
               AdConstants.profileBannerAdUnitId,
-              isDebug: false, // Set to true for test ads, false for production
             ),
           ),
         ],

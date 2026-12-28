@@ -1,13 +1,14 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
+import 'package:my_tool_shed/pages/community/community_page.dart';
 import 'package:my_tool_shed/pages/dashboard_page.dart';
-import 'package:my_tool_shed/pages/login_page.dart';
 import 'package:my_tool_shed/pages/profile_page.dart';
 import 'package:my_tool_shed/pages/settings_page.dart';
 import 'package:my_tool_shed/pages/tools_page.dart';
 import 'package:my_tool_shed/services/auth_service.dart';
-import 'package:my_tool_shed/pages/community/community_page.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:my_tool_shed/widgets/app_navigation_scope.dart';
+import 'package:my_tool_shed/widgets/member_avatar.dart';
 
 class AppDrawer extends StatefulWidget {
   final Function(Locale) onLocaleChanged;
@@ -23,111 +24,116 @@ class AppDrawer extends StatefulWidget {
 
 class _AppDrawerState extends State<AppDrawer> {
   final AuthService _authService = AuthService();
-  User? _currentUser;
+  late final Stream<User?> _authStream = _authService.authStateChanges;
 
-  @override
-  void initState() {
-    super.initState();
-    _currentUser = _authService.currentUser;
-  }
-
-  String _getUserDisplayName() {
-    if (_currentUser?.displayName != null &&
-        _currentUser!.displayName!.isNotEmpty) {
-      return _currentUser!.displayName!;
+  String _getUserDisplayName(User? user, AppLocalizations l10n) {
+    final displayName = user?.displayName?.trim();
+    if (displayName != null && displayName.isNotEmpty) {
+      return displayName;
     }
-    return _currentUser?.email?.split('@').first ?? 'User';
+    final emailPrefix = user?.email?.split('@').first.trim();
+    if (emailPrefix != null && emailPrefix.isNotEmpty) {
+      return emailPrefix;
+    }
+    return l10n.defaultUser;
   }
 
-  String _getUserEmail() {
-    return _currentUser?.email ?? 'No email available';
+  String _getUserEmail(User? user, AppLocalizations l10n) {
+    return user?.email ?? l10n.noEmailAvailable;
   }
 
-  String _getUserInitial() {
-    final displayName = _getUserDisplayName();
+  String _getUserInitial(User? user, AppLocalizations l10n) {
+    final displayName = _getUserDisplayName(user, l10n).trim();
     if (displayName.isNotEmpty) {
       return displayName[0].toUpperCase();
     }
     return 'U';
   }
 
+  void _navigateToSection(BuildContext context, AppSection section) {
+    final navScope = AppNavigationScope.maybeOf(context);
+    final navigator = Navigator.of(context);
+    navigator.pop(); // Close drawer
+
+    if (navScope != null) {
+      navigator.popUntil((route) => route.isFirst);
+      navScope.onSelectSection(section);
+      return;
+    }
+
+    // Fallback if used outside AppNavigationScope
+    Widget destination;
+    switch (section) {
+      case AppSection.dashboard:
+        destination = DashboardPage(onLocaleChanged: widget.onLocaleChanged);
+        break;
+      case AppSection.tools:
+        destination = ToolsPage(onLocaleChanged: widget.onLocaleChanged);
+        break;
+      case AppSection.community:
+        destination = CommunityPage(onLocaleChanged: widget.onLocaleChanged);
+        break;
+      case AppSection.profile:
+        destination = ProfilePage(onLocaleChanged: widget.onLocaleChanged);
+        break;
+    }
+    navigator.pushReplacement(
+      MaterialPageRoute(builder: (_) => destination),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final navigator = Navigator.of(context);
+    final currentSection = AppNavigationScope.maybeOf(context)?.currentSection;
 
     return StreamBuilder<User?>(
-      stream: _authService.authStateChanges,
+      stream: _authStream,
+      initialData: _authService.currentUser,
       builder: (context, snapshot) {
-        _currentUser = snapshot.data;
+        final user = snapshot.data;
+        final photoUrl = user?.photoURL;
 
         return Drawer(
           child: Column(
             children: <Widget>[
               UserAccountsDrawerHeader(
-                accountName: Text(_getUserDisplayName()),
-                accountEmail: Text(_getUserEmail()),
-                currentAccountPicture: CircleAvatar(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                accountName: Text(_getUserDisplayName(user, l10n)),
+                accountEmail: Text(_getUserEmail(user, l10n)),
+                currentAccountPicture: MemberAvatar(
+                  photoUrl: photoUrl,
+                  fallbackInitial: _getUserInitial(user, l10n),
+                  radius: 36,
                   backgroundColor: Colors.white,
-                  child: Text(
-                    _getUserInitial(),
-                    style: const TextStyle(fontSize: 40.0),
-                  ),
+                  foregroundColor: Theme.of(context).colorScheme.primary,
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.home),
                 title: Text(l10n.dashboard),
-                onTap: () {
-                  navigator.pop();
-                  navigator.pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) => DashboardPage(
-                        onLocaleChanged: widget.onLocaleChanged,
-                      ),
-                    ),
-                  );
-                },
+                selected: currentSection == AppSection.dashboard,
+                onTap: () => _navigateToSection(context, AppSection.dashboard),
               ),
               ListTile(
                 leading: const Icon(Icons.build),
                 title: Text(l10n.allTools),
-                onTap: () {
-                  navigator.pop();
-                  navigator.pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) => ToolsPage(
-                        onLocaleChanged: widget.onLocaleChanged,
-                      ),
-                    ),
-                  );
-                },
+                selected: currentSection == AppSection.tools,
+                onTap: () => _navigateToSection(context, AppSection.tools),
               ),
               ListTile(
                 leading: const Icon(Icons.people),
                 title: Text(l10n.community),
-                onTap: () {
-                  navigator.pop();
-                  navigator.pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) => CommunityPage(
-                          onLocaleChanged: widget.onLocaleChanged),
-                    ),
-                  );
-                },
+                selected: currentSection == AppSection.community,
+                onTap: () => _navigateToSection(context, AppSection.community),
               ),
               ListTile(
                 leading: const Icon(Icons.person),
                 title: Text(l10n.profile),
-                onTap: () {
-                  navigator.pop();
-                  navigator.pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          ProfilePage(onLocaleChanged: widget.onLocaleChanged),
-                    ),
-                  );
-                },
+                selected: currentSection == AppSection.profile,
+                onTap: () => _navigateToSection(context, AppSection.profile),
               ),
               const Spacer(),
               const Divider(),
@@ -135,10 +141,11 @@ class _AppDrawerState extends State<AppDrawer> {
                 leading: const Icon(Icons.settings),
                 title: Text(l10n.settings),
                 onTap: () {
+                  final navigator = Navigator.of(context);
                   navigator.pop();
                   navigator.push(
                     MaterialPageRoute(
-                      builder: (context) => SettingsPage(
+                      builder: (_) => SettingsPage(
                         onLocaleChanged: widget.onLocaleChanged,
                       ),
                     ),
@@ -148,14 +155,11 @@ class _AppDrawerState extends State<AppDrawer> {
               ListTile(
                 leading: const Icon(Icons.logout),
                 title: Text(l10n.logout),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  AuthService().signOut().then((_) {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                          builder: (context) => const LoginPage()),
-                    );
-                  });
+                onTap: () async {
+                  final navigator = Navigator.of(context);
+                  navigator.pop(); // Close drawer
+                  navigator.popUntil((route) => route.isFirst);
+                  await _authService.signOut();
                 },
               ),
             ],

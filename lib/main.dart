@@ -1,188 +1,76 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:my_tool_shed/pages/community/community_page.dart';
 import 'package:my_tool_shed/pages/dashboard_page.dart';
 import 'package:my_tool_shed/pages/login_page.dart';
+import 'package:my_tool_shed/pages/profile_page.dart';
+import 'package:my_tool_shed/pages/tools_page.dart';
 import 'package:my_tool_shed/services/auth_service.dart';
+import 'package:my_tool_shed/services/community_service.dart';
 import 'package:my_tool_shed/services/notification_service.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart'; // Assuming flutterfire configure generates this
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-// import 'package:firebase_app_check/firebase_app_check.dart';
-// import 'dart:io';
-//import 'package:path/path.dart' as path;
-import 'package:logging/logging.dart';
+import 'package:my_tool_shed/utils/ad_constants.dart';
 import 'package:my_tool_shed/utils/logger.dart';
+import 'package:my_tool_shed/widgets/app_navigation_scope.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-final _logger = Logger('MyToolShed');
+import 'firebase_options.dart';
 
 Future<void> loadEnvFile() async {
   try {
-    _logger.info('Starting environment file loading process...');
-    // Try multiple possible locations for the .env file
-    final locations = [
-      '.env', // Root directory
-      'assets/.env', // Assets directory
-      '../.env', // Parent directory
-      'android/app/.env', // Android app directory
-    ];
-
-    bool loaded = false;
-    for (final location in locations) {
-      try {
-        _logger.info('Attempting to load .env from: $location');
-        await dotenv.load(fileName: location);
-        _logger.info('Successfully loaded .env from: $location');
-        loaded = true;
-        break;
-      } catch (e) {
-        _logger
-            .warning('Failed to load .env from: $location - ${e.toString()}');
-      }
-    }
-
-    if (!loaded) {
-      _logger.warning('No .env file found. Using default values.');
-      // Set default values for required environment variables
-      dotenv.env['FIREBASE_PROJECT_ID'] = 'my-tool-shed-8565f';
-      dotenv.env['FIREBASE_STORAGE_BUCKET'] =
-          'my-tool-shed-8565f.firebasestorage.app';
-    }
-
-    // Log the loaded environment variables (without sensitive values)
-    _logger.info('Environment variables loaded. Checking required variables:');
-    final requiredVars = [
-      'FIREBASE_API_KEY_ANDROID',
-      'FIREBASE_APP_ID_ANDROID',
-      'FIREBASE_MESSAGING_SENDER_ID',
-      'FIREBASE_PROJECT_ID',
-      'FIREBASE_STORAGE_BUCKET'
-    ];
-
-    for (final varName in requiredVars) {
-      final isSet = dotenv.env[varName]?.isNotEmpty ?? false;
-      _logger.info('$varName: ${isSet ? 'Set' : 'Not set'}');
-      if (!isSet) {
-        _logger.warning('Required environment variable $varName is not set!');
-      }
-    }
-  } catch (e, stackTrace) {
-    _logger.severe('Error loading environment file', e, stackTrace);
-    rethrow;
+    await dotenv.load(fileName: '.env');
+    AppLogger.info('Loaded environment configuration from .env');
+  } catch (e) {
+    AppLogger.warning(
+        'Could not load .env asset ($e). Falling back to default project identifiers.');
+    dotenv.testLoad(fileInput: '''
+FIREBASE_PROJECT_ID=my-tool-shed-8565f
+FIREBASE_STORAGE_BUCKET=my-tool-shed-8565f.firebasestorage.app
+''');
   }
 }
 
 void main() async {
-  try {
-    _logger.info('Starting app initialization...');
-    WidgetsFlutterBinding.ensureInitialized();
-    _logger.info('Flutter binding initialized');
+  WidgetsFlutterBinding.ensureInitialized();
+  AppLogger.init();
+  AppLogger.info('Starting My Tool Shed initialization...');
 
-    // Configure logging
-    Logger.root.level = Level.ALL;
-    Logger.root.onRecord.listen((record) {
-      debugPrint('${record.level.name}: ${record.time}: ${record.message}');
-      if (record.error != null) {
-        debugPrint('Error: ${record.error}');
-      }
-      if (record.stackTrace != null) {
-        debugPrint('Stack trace: ${record.stackTrace}');
-      }
-    });
-    _logger.info('Logging configured');
+  await loadEnvFile();
 
-    // Load environment variables
-    _logger.info('Attempting to load environment variables...');
-    await loadEnvFile();
-    _logger.info('Environment variables loaded');
-
-    // Initialize the Mobile Ads SDK
-    _logger.info('Initializing Mobile Ads SDK...');
+  // Initialize Mobile Ads SDK only on supported mobile platforms (Android & iOS)
+  if (AdConstants.isSupportedPlatform) {
     try {
       await MobileAds.instance.initialize();
-      _logger.info('Mobile Ads SDK initialized');
+      AppLogger.info('Mobile Ads SDK initialized');
     } catch (e, stackTrace) {
-      _logger.warning('Failed to initialize Mobile Ads SDK', e, stackTrace);
-      // Continue without ads
+      AppLogger.error('Failed to initialize Mobile Ads SDK', e, stackTrace);
     }
-
-    // Initialize notifications
-    _logger.info('Initializing notifications...');
-    try {
-      await NotificationService().init();
-      _logger.info('Notifications initialized');
-    } catch (e, stackTrace) {
-      _logger.warning('Failed to initialize notifications', e, stackTrace);
-      // Continue without notifications
-    }
-
-    _logger.info('Initializing Firebase...');
-    try {
-      _logger.info('Loading Firebase options...');
-      final options = DefaultFirebaseOptions.currentPlatform;
-      _logger.info('Firebase options loaded: ${options.projectId}');
-
-      _logger.info('Initializing Firebase app...');
-      await Firebase.initializeApp(
-        options: options,
-      );
-      _logger.info('Firebase initialized successfully');
-
-      // Initialize Firebase App Check
-      _logger.info('Initializing Firebase App Check...');
-      try {
-        // Temporarily comment out App Check initialization
-        // await FirebaseAppCheck.instance.activate(
-        //   androidProvider: AndroidProvider.debug,
-        //   appleProvider: AppleProvider.debug,
-        // );
-        _logger.info('Firebase App Check initialization temporarily disabled');
-      } catch (e, stackTrace) {
-        _logger.severe(
-            'Failed to initialize Firebase App Check', e, stackTrace);
-        // Continue without App Check for now
-        _logger.info('Continuing without App Check...');
-      }
-
-      // Verify Firebase services
-      _logger.info('Verifying Firebase services...');
-      try {
-        FirebaseAuth.instance;
-        _logger.info('Firebase Auth initialized');
-
-        FirebaseFirestore.instance;
-        _logger.info('Firebase Firestore initialized');
-
-        FirebaseStorage.instance;
-        _logger.info('Firebase Storage initialized');
-      } catch (e, stackTrace) {
-        _logger.warning(
-            'Failed to initialize some Firebase services', e, stackTrace);
-      }
-    } catch (e, stackTrace) {
-      _logger.severe('Failed to initialize Firebase', e, stackTrace);
-      if (e.toString().contains('duplicate-app')) {
-        _logger.info('Firebase already initialized, continuing...');
-      } else {
-        rethrow;
-      }
-    }
-
-    _logger.info('Initializing AppLogger...');
-    AppLogger.init();
-    _logger.info('AppLogger initialized');
-
-    _logger.info('Running app...');
-    runApp(const MyApp());
-  } catch (e, stackTrace) {
-    _logger.severe('Fatal error during app initialization', e, stackTrace);
-    rethrow;
   }
+
+  try {
+    await NotificationService().init();
+  } catch (e, stackTrace) {
+    AppLogger.error('Failed to initialize NotificationService', e, stackTrace);
+  }
+
+  try {
+    final options = DefaultFirebaseOptions.currentPlatform;
+    await Firebase.initializeApp(options: options);
+    AppLogger.info('Firebase initialized for project: ${options.projectId}');
+  } catch (e, stackTrace) {
+    if (e.toString().contains('duplicate-app')) {
+      AppLogger.info('Firebase already initialized, continuing...');
+    } else {
+      AppLogger.error('Failed to initialize Firebase', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  runApp(const MyApp());
 }
 
 class MyApp extends StatefulWidget {
@@ -193,6 +81,8 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  final AuthService _authService = AuthService();
+  late final Stream<User?> _authStateStream = _authService.authStateChanges;
   Locale _locale = const Locale('en');
 
   @override
@@ -205,18 +95,26 @@ class _MyAppState extends State<MyApp> {
     final prefs = await SharedPreferences.getInstance();
     final savedLocale = prefs.getString('locale');
     if (savedLocale != null && mounted) {
+      // Migrate legacy 'no' preference to 'nb'
+      final normalized = savedLocale == 'no' ? 'nb' : savedLocale;
+      if (normalized != savedLocale) {
+        await prefs.setString('locale', normalized);
+      }
       setState(() {
-        _locale = Locale(savedLocale);
+        _locale = Locale(normalized);
       });
     }
   }
 
-  void setLocale(Locale locale) async {
+  Future<void> setLocale(Locale locale) async {
+    final normalized =
+        locale.languageCode == 'no' ? const Locale('nb') : locale;
+    if (_locale == normalized) return;
     setState(() {
-      _locale = locale;
+      _locale = normalized;
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('locale', locale.languageCode);
+    await prefs.setString('locale', normalized.languageCode);
   }
 
   @override
@@ -231,54 +129,119 @@ class _MyAppState extends State<MyApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('en'), // English
-        Locale('es'), // Spanish
-        Locale('fr'), // French
-        Locale('no'), // Norwegian
-      ],
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.green,
-          primary: Colors.green,
+          primary: Colors.green.shade700,
         ),
         useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.green,
+        appBarTheme: AppBarTheme(
+          backgroundColor: Colors.green.shade700,
           foregroundColor: Colors.white,
           centerTitle: true,
-          titleTextStyle: TextStyle(
-            color: Colors.black,
-            fontSize: 24.0,
+          titleTextStyle: const TextStyle(
+            color: Colors.white,
+            fontSize: 22.0,
             fontWeight: FontWeight.bold,
           ),
         ),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: Colors.green,
-          foregroundColor: Colors.black,
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: Colors.green.shade700,
+          foregroundColor: Colors.white,
         ),
       ),
       home: StreamBuilder<User?>(
-        stream: AuthService().authStateChanges,
+        stream: _authStateStream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Scaffold(
-                body: Center(child: CircularProgressIndicator()));
-          }
-          if (snapshot.hasData && snapshot.data != null) {
-            // User is logged in
-            return DashboardPage(
-              onLocaleChanged: (locale) {
-                setState(() {
-                  _locale = locale;
-                });
-              },
+              body: Center(child: CircularProgressIndicator()),
             );
           }
-          // User is not logged in
+          final user = snapshot.data;
+          if (user != null) {
+            return _AuthenticatedShell(
+              user: user,
+              onLocaleChanged: setLocale,
+            );
+          }
           return const LoginPage();
         },
       ),
+    );
+  }
+}
+
+class _AuthenticatedShell extends StatefulWidget {
+  final User user;
+  final Function(Locale) onLocaleChanged;
+
+  const _AuthenticatedShell({
+    required this.user,
+    required this.onLocaleChanged,
+  });
+
+  @override
+  State<_AuthenticatedShell> createState() => _AuthenticatedShellState();
+}
+
+class _AuthenticatedShellState extends State<_AuthenticatedShell> {
+  AppSection _currentSection = AppSection.dashboard;
+  String? _ensuredForUid;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureProfileIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AuthenticatedShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.user.uid != widget.user.uid) {
+      _currentSection = AppSection.dashboard;
+      _ensureProfileIfNeeded();
+    }
+  }
+
+  void _ensureProfileIfNeeded() {
+    if (_ensuredForUid == widget.user.uid) return;
+    _ensuredForUid = widget.user.uid;
+    CommunityService().ensureCurrentUserProfile(widget.user).catchError((e) {
+      AppLogger.warning('Could not auto-sync profile on startup: $e');
+    });
+  }
+
+  void _selectSection(AppSection section) {
+    if (_currentSection == section) return;
+    setState(() {
+      _currentSection = section;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget activePage;
+    switch (_currentSection) {
+      case AppSection.dashboard:
+        activePage = DashboardPage(onLocaleChanged: widget.onLocaleChanged);
+        break;
+      case AppSection.tools:
+        activePage = ToolsPage(onLocaleChanged: widget.onLocaleChanged);
+        break;
+      case AppSection.community:
+        activePage = CommunityPage(onLocaleChanged: widget.onLocaleChanged);
+        break;
+      case AppSection.profile:
+        activePage = ProfilePage(onLocaleChanged: widget.onLocaleChanged);
+        break;
+    }
+
+    return AppNavigationScope(
+      currentSection: _currentSection,
+      onSelectSection: _selectSection,
+      child: activePage,
     );
   }
 }

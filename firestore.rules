@@ -3,18 +3,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ===== HELPER FUNCTIONS =====
-    
-    // Check if user is authenticated
+
     function isAuthenticated() {
       return request.auth != null;
     }
-    
-    // Check if user is the document owner (for user profiles)
+
     function isDocumentOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
-    
-    // Validate tool data structure
+
     function isValidToolData(data) {
       return data.keys().hasAll(['name', 'ownerId', 'ownerName']) &&
              data.name is string &&
@@ -24,18 +21,17 @@ service cloud.firestore {
              data.ownerName is string &&
              data.ownerName.size() > 0;
     }
-    
-    // Validate community member data structure
+
     function isValidCommunityMemberData(data) {
       return data.keys().hasAll(['name']) &&
              data.name is string &&
              data.name.size() > 0;
     }
-    
-    // Validate tool rating data structure
+
     function isValidToolRatingData(data) {
       return data.keys().hasAll(['toolId', 'raterId', 'raterName', 'borrowerId', 'borrowerName', 'rating']) &&
              data.toolId is string &&
+             data.toolId.size() > 0 &&
              data.raterId is string &&
              data.raterName is string &&
              data.borrowerId is string &&
@@ -44,170 +40,176 @@ service cloud.firestore {
              data.rating >= 0.0 &&
              data.rating <= 5.0;
     }
-    
+
+    // Allows an authenticated user to add or remove ONLY their own UID in another member's trustedBy list
+    function isValidTrustUpdate(memberId) {
+      let oldSet = resource.data.get('trustedBy', []).toSet();
+      let newSet = request.resource.data.trustedBy.toSet();
+      let callerSet = [request.auth.uid].toSet();
+      let addedOnlySelf = newSet.difference(oldSet) == callerSet && oldSet.difference(newSet).size() == 0;
+      let removedOnlySelf = oldSet.difference(newSet) == callerSet && newSet.difference(oldSet).size() == 0;
+      return isAuthenticated() &&
+             request.auth.uid != memberId &&
+             request.resource.data.trustedBy is list &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trustedBy']) &&
+             (addedOnlySelf || removedOnlySelf || newSet == oldSet);
+    }
+
+    // Allows a non-owner rater to atomically update only the average rating and count on a shared tool
+    function isValidToolRatingAggregateUpdate() {
+      let oldCount = resource.data.get('totalCommunityRatings', 0);
+      return isAuthenticated() &&
+             request.auth.uid != resource.data.ownerId &&
+             resource.data.get('isAvailableForCommunity', false) == true &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['communityRating', 'totalCommunityRatings']) &&
+             request.resource.data.communityRating is number &&
+             request.resource.data.communityRating >= 0.0 &&
+             request.resource.data.communityRating <= 5.0 &&
+             request.resource.data.totalCommunityRatings is int &&
+             request.resource.data.totalCommunityRatings == oldCount + 1;
+    }
+
     // ===== USER PROFILES =====
     match /users/{userId} {
-      // Anyone can read user profiles (for community features)
       allow read: if isAuthenticated();
-      
-      // Users can only write their own profile
-      allow create, update: if isDocumentOwner(userId) && 
+
+      allow create, update: if isDocumentOwner(userId) &&
         isValidCommunityMemberData(request.resource.data);
-      
-      // Users can only delete their own profile
+
       allow delete: if isDocumentOwner(userId);
-      
+
       // ===== USER TOOLS (Subcollection) =====
       match /tools/{toolId} {
-        // Users can read their own tools
         allow read: if isDocumentOwner(userId);
-        
-        // Users can create tools in their own collection
-        allow create: if isDocumentOwner(userId) && 
+
+        allow create: if isDocumentOwner(userId) &&
           isValidToolData(request.resource.data) &&
           request.resource.data.ownerId == userId;
-        
-        // Users can update their own tools
-        allow update: if isDocumentOwner(userId) && 
+
+        allow update: if isDocumentOwner(userId) &&
           isValidToolData(request.resource.data) &&
+          resource.data.ownerId == userId &&
           request.resource.data.ownerId == userId;
-        
-        // Users can delete their own tools
+
         allow delete: if isDocumentOwner(userId);
-        
+
         // ===== BORROW HISTORY (Subcollection of tools) =====
         match /borrowHistory/{historyId} {
-          // Users can read borrow history for their own tools
           allow read: if isDocumentOwner(userId);
-          
-          // Users can create borrow history for their own tools
-          allow create: if isDocumentOwner(userId) &&
+
+          allow create, update: if isDocumentOwner(userId) &&
             request.resource.data.keys().hasAll(['borrowerId', 'borrowerName', 'borrowDate', 'dueDate']) &&
             request.resource.data.borrowerId is string &&
             request.resource.data.borrowerName is string &&
             request.resource.data.borrowDate is timestamp &&
             request.resource.data.dueDate is timestamp;
-          
-          // Users can update borrow history for their own tools
-          allow update: if isDocumentOwner(userId) &&
-            request.resource.data.keys().hasAll(['borrowerId', 'borrowerName', 'borrowDate', 'dueDate']) &&
-            request.resource.data.borrowerId is string &&
-            request.resource.data.borrowerName is string &&
-            request.resource.data.borrowDate is timestamp &&
-            request.resource.data.dueDate is timestamp;
-          
-          // Users can delete borrow history for their own tools
+
           allow delete: if isDocumentOwner(userId);
         }
       }
     }
-    
+
     // ===== COMMUNITY TOOLS =====
     match /tools/{toolId} {
-      // Anyone can read community-available tools
       allow read: if isAuthenticated();
-      
-      // Only tool owners can create community tools
-      allow create: if isAuthenticated() && 
+
+      allow create: if isAuthenticated() &&
         isValidToolData(request.resource.data) &&
         request.auth.uid == request.resource.data.ownerId &&
         request.resource.data.isAvailableForCommunity == true;
-      
-      // Only tool owners can update community tools
-      allow update: if isAuthenticated() && 
-        isValidToolData(request.resource.data) &&
-        request.auth.uid == request.resource.data.ownerId &&
-        request.resource.data.isAvailableForCommunity == true;
-      
-      // Only tool owners can delete community tools
-      allow delete: if isAuthenticated() && 
-        request.auth.uid == resource.data.ownerId;
+
+      // Owner can update their own tool (cannot reassign ownerId); raters can only update rating aggregate
+      allow update: if (isAuthenticated() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        isValidToolData(request.resource.data)) ||
+        isValidToolRatingAggregateUpdate();
+
+      allow delete: if isAuthenticated() &&
+        (resource == null || request.auth.uid == resource.data.ownerId);
     }
-    
+
     // ===== COMMUNITY MEMBERS =====
     match /community_members/{memberId} {
-      // Anyone can read community member profiles
       allow read: if isAuthenticated();
-      
-      // Users can create/update their own community member profile
-      allow create, update: if isDocumentOwner(memberId) && 
+
+      allow create: if isDocumentOwner(memberId) &&
         isValidCommunityMemberData(request.resource.data);
-      
-      // Users can delete their own community member profile
+
+      allow update: if (isDocumentOwner(memberId) &&
+        isValidCommunityMemberData(request.resource.data)) ||
+        isValidTrustUpdate(memberId);
+
       allow delete: if isDocumentOwner(memberId);
     }
-    
+
     // ===== TOOL RATINGS =====
     match /tool_ratings/{ratingId} {
-      // Anyone can read tool ratings
       allow read: if isAuthenticated();
-      
-      // Users can create ratings for tools they've borrowed
-      allow create: if isAuthenticated() && 
+
+      allow create: if isAuthenticated() &&
         isValidToolRatingData(request.resource.data) &&
         request.auth.uid == request.resource.data.raterId;
-      
-      // Users can update their own ratings
-      allow update: if isAuthenticated() && 
+
+      allow update: if isAuthenticated() &&
         isValidToolRatingData(request.resource.data) &&
-        request.auth.uid == request.resource.data.raterId &&
-        request.auth.uid == resource.data.raterId;
-      
-      // Users can delete their own ratings
-      allow delete: if isAuthenticated() && 
+        request.auth.uid == resource.data.raterId &&
+        request.resource.data.raterId == resource.data.raterId &&
+        request.resource.data.toolId == resource.data.toolId;
+
+      allow delete: if isAuthenticated() &&
         request.auth.uid == resource.data.raterId;
     }
-    
-    // ===== BORROW REQUESTS (if you add this collection later) =====
+
+    // ===== BORROW REQUESTS =====
     match /borrow_requests/{requestId} {
-      // Users can read requests they're involved in
-      allow read: if isAuthenticated() && 
-        (request.auth.uid == resource.data.borrowerId || 
+      allow read: if isAuthenticated() &&
+        (request.auth.uid == resource.data.borrowerId ||
          request.auth.uid == resource.data.ownerId);
-      
-      // Users can create borrow requests
-      allow create: if isAuthenticated() && 
+
+      allow create: if isAuthenticated() &&
         request.auth.uid == request.resource.data.borrowerId &&
+        request.auth.uid != request.resource.data.ownerId &&
         request.resource.data.keys().hasAll(['toolId', 'borrowerId', 'ownerId', 'requestDate', 'dueDate']) &&
         request.resource.data.toolId is string &&
         request.resource.data.borrowerId is string &&
         request.resource.data.ownerId is string &&
         request.resource.data.requestDate is timestamp &&
         request.resource.data.dueDate is timestamp;
-      
-      // Users can update requests they're involved in
-      allow update: if isAuthenticated() && 
-        (request.auth.uid == request.resource.data.borrowerId || 
-         request.auth.uid == request.resource.data.ownerId);
-      
-      // Users can delete requests they're involved in
-      allow delete: if isAuthenticated() && 
-        (request.auth.uid == resource.data.borrowerId || 
+
+      // Verify existing document ownership and prevent hijacking immutable IDs
+      allow update: if isAuthenticated() &&
+        (request.auth.uid == resource.data.borrowerId ||
+         request.auth.uid == resource.data.ownerId) &&
+        request.resource.data.borrowerId == resource.data.borrowerId &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.toolId == resource.data.toolId;
+
+      allow delete: if isAuthenticated() &&
+        (request.auth.uid == resource.data.borrowerId ||
          request.auth.uid == resource.data.ownerId);
     }
-    
-    // ===== NOTIFICATIONS (if you add this collection later) =====
+
+    // ===== NOTIFICATIONS =====
     match /notifications/{notificationId} {
-      // Users can only read their own notifications
-      allow read: if isAuthenticated() && 
+      allow read: if isAuthenticated() &&
         request.auth.uid == resource.data.userId;
-      
-      // System can create notifications for users
-      allow create: if isAuthenticated() && 
-        request.resource.data.keys().hasAll(['userId', 'type', 'title', 'message', 'createdAt']) &&
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.keys().hasAll(['userId', 'senderId', 'type', 'title', 'message', 'createdAt']) &&
+        request.resource.data.senderId == request.auth.uid &&
         request.resource.data.userId is string &&
         request.resource.data.type is string &&
         request.resource.data.title is string &&
         request.resource.data.message is string &&
         request.resource.data.createdAt is timestamp;
-      
-      // Users can update their own notifications (e.g., mark as read)
-      allow update: if isAuthenticated() && 
-        request.auth.uid == resource.data.userId;
-      
-      // Users can delete their own notifications
-      allow delete: if isAuthenticated() && 
+
+      allow update: if isAuthenticated() &&
+        request.auth.uid == resource.data.userId &&
+        request.resource.data.userId == resource.data.userId;
+
+      allow delete: if isAuthenticated() &&
         request.auth.uid == resource.data.userId;
     }
   }
-} 
+}

@@ -1,13 +1,23 @@
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 
 class AppLogger {
   static final Logger _logger = Logger('MyToolShed');
+  static bool _initialized = false;
 
   static void init() {
-    Logger.root.level = Level.ALL;
+    if (_initialized) return;
+    _initialized = true;
+
+    Logger.root.level = kDebugMode ? Level.ALL : Level.WARNING;
     Logger.root.onRecord.listen((record) {
-      // ignore: avoid_print
-      print('${record.level.name}: ${record.time}: ${record.message}');
+      debugPrint('${record.level.name}: ${record.time}: ${record.message}');
+      if (record.error != null) {
+        debugPrint('Error: ${record.error}');
+      }
+      if (kDebugMode && record.stackTrace != null) {
+        debugPrint('Stack trace: ${record.stackTrace}');
+      }
     });
   }
 

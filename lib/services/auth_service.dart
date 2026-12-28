@@ -1,89 +1,125 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:my_tool_shed/services/community_service.dart';
+import 'package:my_tool_shed/utils/logger.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  GoogleSignIn? _googleSignInInstance;
 
-  // Stream of authentication state changes
+  bool get _usesNativeGoogleSignInPlugin =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  GoogleSignIn get _googleSignIn =>
+      _googleSignInInstance ??= GoogleSignIn();
+
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
-  // Get current user
   User? get currentUser => _auth.currentUser;
 
-  // Refresh current user data
   Future<void> refreshCurrentUser() async {
     await _auth.currentUser?.reload();
   }
 
-  // Sign up with email and password
-  Future<UserCredential?> signUpWithEmailAndPassword(
-      String email, String password) async {
+  Future<void> _ensureProfile(User? user) async {
+    if (user == null) return;
     try {
-      return await _auth.createUserWithEmailAndPassword(
-          email: email, password: password);
-    } catch (_) {
-      // Handle errors (e.g., email already in use, weak password)
-      return null;
+      await CommunityService().ensureCurrentUserProfile(user);
+    } catch (e, stackTrace) {
+      AppLogger.error('Failed to ensure user profile in Firestore', e, stackTrace);
     }
   }
 
-  // Sign in with email and password
-  Future<UserCredential?> signInWithEmailAndPassword(
+  Future<UserCredential> signUpWithEmailAndPassword(
       String email, String password) async {
-    try {
-      return await _auth.signInWithEmailAndPassword(
-          email: email, password: password);
-    } catch (_) {
-      // Handle errors (e.g., user not found, wrong password)
-      return null;
-    }
+    final credential = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    await _ensureProfile(credential.user);
+    return credential;
   }
 
-  // Sign in with Google
+  Future<UserCredential> signInWithEmailAndPassword(
+      String email, String password) async {
+    final credential = await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    await _ensureProfile(credential.user);
+    return credential;
+  }
+
   Future<UserCredential?> signInWithGoogle() async {
-    try {
-      // Trigger the authentication flow
+    UserCredential credential;
+
+    if (kIsWeb) {
+      credential = await _auth.signInWithPopup(GoogleAuthProvider());
+    } else if (_usesNativeGoogleSignInPlugin) {
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-
       if (googleUser == null) {
-        // User canceled the sign-in flow
-        return null;
+        return null; // User cancelled
       }
-
-      // Obtain the auth details from the request
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
-
-      // Create a new credential
-      final credential = GoogleAuthProvider.credential(
+      final oauthCredential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
-
-      // Sign in to Firebase with the Google credential
-      return await _auth.signInWithCredential(credential);
-    } catch (e) {
-      // Handle errors
-      rethrow;
+      credential = await _auth.signInWithCredential(oauthCredential);
+    } else {
+      // Windows, macOS, Linux
+      credential = await _auth.signInWithProvider(GoogleAuthProvider());
     }
+
+    await _ensureProfile(credential.user);
+    return credential;
   }
 
-  // Sign out
   Future<void> signOut() async {
-    await Future.wait([
-      _auth.signOut(),
-      _googleSignIn.signOut(),
-    ]);
+    if (_usesNativeGoogleSignInPlugin) {
+      try {
+        await _googleSignIn.signOut();
+      } catch (e) {
+        AppLogger.warning('GoogleSignIn signOut warning: $e');
+      }
+    }
+    await _auth.signOut();
   }
 
-  // Send password reset email
   Future<void> sendPasswordResetEmail(String email) async {
-    try {
-      await _auth.sendPasswordResetEmail(email: email);
-    } catch (e) {
-      // Rethrow the error to be handled by the UI
-      rethrow;
+    await _auth.sendPasswordResetEmail(email: email);
+  }
+
+  static String describeAuthError(Object error) {
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'invalid-email':
+          return 'Invalid email address format.';
+        case 'user-disabled':
+          return 'This user account has been disabled.';
+        case 'user-not-found':
+        case 'wrong-password':
+        case 'invalid-credential':
+          return 'Incorrect email or password.';
+        case 'email-already-in-use':
+          return 'An account already exists with this email address.';
+        case 'weak-password':
+          return 'Password is too weak (use at least 6 characters).';
+        case 'too-many-requests':
+          return 'Too many attempts. Please wait a moment and try again.';
+        case 'network-request-failed':
+          return 'Network error. Please check your internet connection.';
+        case 'popup-closed-by-user':
+        case 'canceled':
+          return 'Sign-in was cancelled.';
+        default:
+          return error.message ?? 'Authentication error (${error.code}).';
+      }
     }
+    return 'Authentication failed. Please try again.';
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
 import 'package:my_tool_shed/models/tool.dart';
 import 'package:my_tool_shed/utils/date_formatter.dart';
 
@@ -28,11 +29,20 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
   }
 
   Future<void> _selectDate(BuildContext context, bool isStartDate) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final minDate = isStartDate ? today : (_startDate ?? today);
+    final currentSelected = isStartDate ? _startDate : _endDate;
+    final initialDate =
+        (currentSelected != null && !currentSelected.isBefore(minDate))
+            ? currentSelected
+            : minDate;
+
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: initialDate,
+      firstDate: minDate,
+      lastDate: today.add(const Duration(days: 365)),
     );
 
     if (picked != null) {
@@ -51,15 +61,17 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Dialog(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Request to Borrow ${widget.tool.name}',
+              l10n.requestToBorrowTitle(widget.tool.name),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
@@ -70,7 +82,7 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Start Date',
+                        l10n.startDate,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 4),
@@ -78,7 +90,7 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
                         onPressed: () => _selectDate(context, true),
                         child: Text(
                           _startDate == null
-                              ? 'Select Date'
+                              ? l10n.selectDate
                               : DateFormatter.format(_startDate!),
                         ),
                       ),
@@ -91,7 +103,7 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'End Date',
+                        l10n.endDate,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 4),
@@ -101,7 +113,7 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
                             : () => _selectDate(context, false),
                         child: Text(
                           _endDate == null
-                              ? 'Select Date'
+                              ? l10n.selectDate
                               : DateFormatter.format(_endDate!),
                         ),
                       ),
@@ -113,10 +125,10 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
             const SizedBox(height: 16),
             TextField(
               controller: _notesController,
-              decoration: const InputDecoration(
-                labelText: 'Notes (Optional)',
-                hintText: 'Add any additional information about your request',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.notesOptional,
+                hintText: l10n.borrowRequestNotesHint,
+                border: const OutlineInputBorder(),
               ),
               maxLines: 3,
             ),
@@ -126,7 +138,7 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.cancel),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
@@ -140,7 +152,7 @@ class _BorrowRequestDialogState extends State<BorrowRequestDialog> {
                           );
                           Navigator.pop(context);
                         },
-                  child: const Text('Submit Request'),
+                  child: Text(l10n.submitRequest),
                 ),
               ],
             ),

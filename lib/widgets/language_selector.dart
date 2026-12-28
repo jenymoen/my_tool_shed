@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flag/flag.dart';
+import 'package:flutter/material.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
 
 class LanguageSelector extends StatelessWidget {
   final Function(Locale) onLocaleChanged;
@@ -10,73 +10,63 @@ class LanguageSelector extends StatelessWidget {
     required this.onLocaleChanged,
   });
 
+  PopupMenuItem<Locale> _buildLanguageItem({
+    required Locale locale,
+    required String countryCode,
+    required String label,
+    required String currentLanguageCode,
+  }) {
+    final isSelected = currentLanguageCode == locale.languageCode;
+    return PopupMenuItem<Locale>(
+      value: locale,
+      child: Row(
+        children: [
+          Flag.fromString(
+            countryCode,
+            height: 20,
+            width: 30,
+            borderRadius: 4,
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label)),
+          if (isSelected) const Icon(Icons.check, size: 18),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final currentCode = Localizations.localeOf(context).languageCode;
 
     return PopupMenuButton<Locale>(
       icon: const Icon(Icons.language),
       tooltip: l10n.language,
       itemBuilder: (BuildContext context) => <PopupMenuEntry<Locale>>[
-        PopupMenuItem<Locale>(
-          value: const Locale('en'),
-          child: Row(
-            children: [
-              const Flag.fromString(
-                'US',
-                height: 20,
-                width: 30,
-                borderRadius: 4,
-              ),
-              const SizedBox(width: 8),
-              Text(l10n.english),
-            ],
-          ),
+        _buildLanguageItem(
+          locale: const Locale('en'),
+          countryCode: 'US',
+          label: l10n.english,
+          currentLanguageCode: currentCode,
         ),
-        PopupMenuItem<Locale>(
-          value: const Locale('es'),
-          child: Row(
-            children: [
-              const Flag.fromString(
-                'ES',
-                height: 20,
-                width: 30,
-                borderRadius: 4,
-              ),
-              const SizedBox(width: 8),
-              Text(l10n.spanish),
-            ],
-          ),
+        _buildLanguageItem(
+          locale: const Locale('nb'),
+          countryCode: 'NO',
+          label: l10n.norwegian,
+          currentLanguageCode: currentCode,
         ),
-        PopupMenuItem<Locale>(
-          value: const Locale('fr'),
-          child: Row(
-            children: [
-              const Flag.fromString(
-                'FR',
-                height: 20,
-                width: 30,
-                borderRadius: 4,
-              ),
-              const SizedBox(width: 8),
-              Text(l10n.french),
-            ],
-          ),
+        _buildLanguageItem(
+          locale: const Locale('es'),
+          countryCode: 'ES',
+          label: l10n.spanish,
+          currentLanguageCode: currentCode,
         ),
-        PopupMenuItem<Locale>(
-          value: const Locale('no'),
-          child: Row(
-            children: [
-              const Flag.fromString(
-                'NO',
-                height: 20,
-                width: 30,
-                borderRadius: 4,
-              ),
-              const SizedBox(width: 8),
-              Text(l10n.norwegian),
-            ],
-          ),
+        _buildLanguageItem(
+          locale: const Locale('fr'),
+          countryCode: 'FR',
+          label: l10n.french,
+          currentLanguageCode: currentCode,
         ),
       ],
       onSelected: onLocaleChanged,
