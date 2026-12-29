@@ -6,6 +6,7 @@ import 'package:my_tool_shed/models/tool.dart';
 import 'package:my_tool_shed/services/notification_service.dart';
 import 'package:my_tool_shed/utils/ad_constants.dart';
 import 'package:my_tool_shed/utils/date_formatter.dart';
+import 'package:my_tool_shed/widgets/app_navigation_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -132,10 +133,63 @@ void main() {
 
       expect(find.text('Mitt Verktøyskur'), findsOneWidget);
       expect(capturedL10n.allTools, 'Alle verktøy');
+      expect(capturedL10n.themeDark, 'Mørk modus');
+      expect(capturedL10n.deleteAccount, 'Slett konto');
+      expect(capturedL10n.requestsTab, 'Forespørsler');
       expect(capturedL10n.days(0), 'i dag');
       expect(capturedL10n.days(1), '1 dag');
       expect(capturedL10n.days(4), '4 dager');
       expect(AppLocalizations.supportedLocales.length, 4);
+    });
+  });
+
+  group('AppNavigationScope', () {
+    testWidgets('propagates active section and ThemeMode updates',
+        (tester) async {
+      AppSection selected = AppSection.dashboard;
+      ThemeMode mode = ThemeMode.system;
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            return AppNavigationScope(
+              currentSection: selected,
+              onSelectSection: (s) => setState(() => selected = s),
+              themeMode: mode,
+              onThemeModeChanged: (m) => setState(() => mode = m),
+              child: MaterialApp(
+                home: Builder(
+                  builder: (innerContext) {
+                    final scope = AppNavigationScope.maybeOf(innerContext)!;
+                    return Column(
+                      children: [
+                        Text('section:${scope.currentSection.name}'),
+                        Text('theme:${scope.themeMode.name}'),
+                        ElevatedButton(
+                          onPressed: () {
+                            scope.onSelectSection(AppSection.tools);
+                            scope.onThemeModeChanged(ThemeMode.dark);
+                          },
+                          child: const Text('switch'),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      );
+
+      expect(find.text('section:dashboard'), findsOneWidget);
+      expect(find.text('theme:system'), findsOneWidget);
+
+      await tester.tap(find.text('switch'));
+      await tester.pump();
+
+      expect(find.text('section:tools'), findsOneWidget);
+      expect(find.text('theme:dark'), findsOneWidget);
     });
   });
 }

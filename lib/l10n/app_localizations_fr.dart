@@ -700,4 +700,252 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get failedToRemoveFromCommunity =>
       'Échec du retrait de l\'outil de la communauté';
+
+  @override
+  String get appearance => 'Apparence';
+
+  @override
+  String get themeSystem => 'Système par défaut';
+
+  @override
+  String get themeLight => 'Mode clair';
+
+  @override
+  String get themeDark => 'Mode sombre';
+
+  @override
+  String get personalizedAds => 'Publicités personnalisées';
+
+  @override
+  String get personalizedAdsSubtitle =>
+      'Autoriser les publicités personnalisées sur mobile (désactiver pour des annonces non personnalisées)';
+
+  @override
+  String get appVersion => 'Version de l\'application';
+
+  @override
+  String get dangerZone => 'Compte et confidentialité';
+
+  @override
+  String get deleteAccount => 'Supprimer le compte';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'Supprimer définitivement votre compte, vos outils et votre profil communautaire';
+
+  @override
+  String get deleteAccountConfirmTitle =>
+      'Supprimer le compte définitivement ?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Cela supprimera définitivement tous vos outils, votre historique d\'emprunt et vos données de profil. Cette action est irréversible.';
+
+  @override
+  String get deleteAccountRequiresRecentLogin =>
+      'Par sécurité, veuillez vous déconnecter, vous reconnecter et réessayer de supprimer votre compte.';
+
+  @override
+  String get accountDeletedSuccess => 'Votre compte a été supprimé.';
+
+  @override
+  String errorDeletingAccount(String error) {
+    return 'Impossible de supprimer le compte : $error';
+  }
+
+  @override
+  String get totalToolsCount => 'Total';
+
+  @override
+  String get borrowedCountLabel => 'Prêtés';
+
+  @override
+  String get dueSoonCountLabel => 'À rendre';
+
+  @override
+  String get overdueCountLabel => 'En retard';
+
+  @override
+  String get allToolsInShedTitle => 'Tous les outils sont bien rangés !';
+
+  @override
+  String get allToolsInShedSubtitle =>
+      'Lorsque vous prêtez un outil, les échéances et raccourcis de contact apparaissent ici.';
+
+  @override
+  String get callBorrower => 'Appeler l\'emprunteur';
+
+  @override
+  String get smsBorrower => 'Envoyer un SMS';
+
+  @override
+  String get emailBorrower => 'Envoyer un e-mail';
+
+  @override
+  String overdueBannerMessage(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count outils prêtés nécessitent votre attention (en retard ou à rendre sous 3 jours).',
+      one:
+          '1 outil prêté nécessite votre attention (en retard ou à rendre sous 3 jours).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAll => 'Tous';
+
+  @override
+  String get filterShared => 'Partagés';
+
+  @override
+  String get categoryLabel => 'Catégorie';
+
+  @override
+  String get selectCategoryOptional => 'Sélectionner une catégorie (optionnel)';
+
+  @override
+  String get catPowerTools => 'Outils électriques';
+
+  @override
+  String get catHandTools => 'Outils à main';
+
+  @override
+  String get catGarden => 'Jardin et extérieur';
+
+  @override
+  String get catMeasuring => 'Mesure et traçage';
+
+  @override
+  String get catPainting => 'Peinture et finition';
+
+  @override
+  String get catAutomotive => 'Automobile';
+
+  @override
+  String get catLadders => 'Échelles et échafaudages';
+
+  @override
+  String get catOther => 'Autre';
+
+  @override
+  String get condNew => 'Neuf';
+
+  @override
+  String get condExcellent => 'Excellent';
+
+  @override
+  String get condGood => 'Bon';
+
+  @override
+  String get condFair => 'Usagé';
+
+  @override
+  String get condNeedsService => 'Entretien requis';
+
+  @override
+  String get customBrandLabel => 'Marque personnalisée';
+
+  @override
+  String get locationHint => 'ex. Garage, Étagère B2';
+
+  @override
+  String get notesLabel => 'Notes';
+
+  @override
+  String get selectMaintenanceDate => 'Changer la date';
+
+  @override
+  String get borrowHistoryTitle => 'Historique des Emprunts';
+
+  @override
+  String get noBorrowHistoryYet =>
+      'Aucun historique d\'emprunt enregistré pour le moment.';
+
+  @override
+  String borrowedPeriod(String borrowDate, String returnDate) {
+    return 'Prêté : $borrowDate • Retourné : $returnDate';
+  }
+
+  @override
+  String get rateTool => 'Évaluer l\'Outil';
+
+  @override
+  String rateToolTitle(String toolName) {
+    return 'Évaluer $toolName';
+  }
+
+  @override
+  String get yourRating => 'Votre Note';
+
+  @override
+  String get reviewCommentOptional => 'Commentaire (optionnel)';
+
+  @override
+  String get returnedOnTime => 'Retourné à temps';
+
+  @override
+  String get inGoodCondition => 'Outil en bon état';
+
+  @override
+  String get submitRating => 'Envoyer l\'Évaluation';
+
+  @override
+  String get ratingSubmittedSuccess =>
+      'Merci ! Votre évaluation a été enregistrée.';
+
+  @override
+  String errorSubmittingRating(String error) {
+    return 'Impossible d\'envoyer l\'évaluation : $error';
+  }
+
+  @override
+  String get requestsTab => 'Demandes';
+
+  @override
+  String get incomingRequests => 'Reçues';
+
+  @override
+  String get outgoingRequests => 'Envoyées';
+
+  @override
+  String get noIncomingRequests => 'Aucune demande d\'emprunt reçue.';
+
+  @override
+  String get noOutgoingRequests =>
+      'Vous n\'avez encore envoyé aucune demande d\'emprunt.';
+
+  @override
+  String requestedBy(String name) {
+    return 'Demandé par : $name';
+  }
+
+  @override
+  String requestDates(String startDate, String endDate) {
+    return '$startDate – $endDate';
+  }
+
+  @override
+  String get approve => 'Approuver';
+
+  @override
+  String get decline => 'Refuser';
+
+  @override
+  String get statusPending => 'En attente';
+
+  @override
+  String get statusApproved => 'Approuvée';
+
+  @override
+  String get statusDeclined => 'Refusée';
+
+  @override
+  String get requestApprovedSuccess =>
+      'Demande approuvée et outil marqué comme prêté !';
+
+  @override
+  String get requestDeclinedSuccess => 'Demande refusée.';
 }

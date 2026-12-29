@@ -10,7 +10,9 @@ import 'package:my_tool_shed/utils/date_formatter.dart';
 import 'package:my_tool_shed/utils/logger.dart';
 import 'package:my_tool_shed/widgets/ad_banner_widget.dart';
 import 'package:my_tool_shed/widgets/app_drawer.dart';
+import 'package:my_tool_shed/widgets/app_navigation_scope.dart';
 import 'package:my_tool_shed/widgets/tool_image.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class DashboardPage extends StatefulWidget {
   final Function(Locale) onLocaleChanged;
@@ -97,6 +99,90 @@ class DashboardPageState extends State<DashboardPage> {
     return (l10n.borrowed, Colors.green);
   }
 
+  Future<void> _launchContactUri(Uri uri) async {
+    try {
+      await launchUrl(uri);
+    } catch (e) {
+      AppLogger.warning('Could not launch contact URI $uri: $e');
+    }
+  }
+
+  Widget _buildSummaryBar({
+    required int totalCount,
+    required int borrowedCount,
+    required int dueSoonCount,
+    required int overdueCount,
+    required AppLocalizations l10n,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: Row(
+        children: [
+          _SummaryStatCard(
+            label: l10n.totalToolsCount,
+            count: totalCount,
+            color: Theme.of(context).colorScheme.primary,
+            icon: Icons.handyman_outlined,
+          ),
+          const SizedBox(width: 8),
+          _SummaryStatCard(
+            label: l10n.borrowedCountLabel,
+            count: borrowedCount,
+            color: Colors.blueGrey,
+            icon: Icons.outbox_outlined,
+          ),
+          const SizedBox(width: 8),
+          _SummaryStatCard(
+            label: l10n.dueSoonCountLabel,
+            count: dueSoonCount,
+            color: Colors.orange.shade700,
+            icon: Icons.schedule,
+          ),
+          const SizedBox(width: 8),
+          _SummaryStatCard(
+            label: l10n.overdueCountLabel,
+            count: overdueCount,
+            color: Colors.red.shade700,
+            icon: Icons.warning_amber_rounded,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAttentionBanner(int urgentCount, AppLocalizations l10n) {
+    if (urgentCount <= 0) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Card(
+        color: scheme.errorContainer,
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                Icons.notifications_active_outlined,
+                color: scheme.onErrorContainer,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.overdueBannerMessage(urgentCount),
+                  style: TextStyle(
+                    color: scheme.onErrorContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildAdWidget() {
     return AdBannerWidget(
       adUnitId: AdConstants.getAdUnitId(
@@ -108,10 +194,10 @@ class DashboardPageState extends State<DashboardPage> {
   Widget _buildToolThumbnail(String? imagePath) {
     return ToolImage(
       imageUrl: imagePath,
-      width: 50,
-      height: 50,
+      width: 52,
+      height: 52,
       borderRadius: BorderRadius.circular(8.0),
-      placeholderIconSize: 40,
+      placeholderIconSize: 38,
     );
   }
 
@@ -143,27 +229,112 @@ class DashboardPageState extends State<DashboardPage> {
                     child: Text(l10n.errorLoadingTools('${snapshot.error}')),
                   );
                 }
-                if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return Center(child: Text(l10n.noToolsYet));
+
+                final allTools = snapshot.data ?? const <Tool>[];
+                if (allTools.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.handyman_outlined,
+                            size: 64,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.noToolsYet,
+                            style: Theme.of(context).textTheme.titleMedium,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: () {
+                              AppNavigationScope.maybeOf(context)
+                                  ?.onSelectSection(AppSection.tools);
+                            },
+                            icon: const Icon(Icons.add),
+                            label: Text(l10n.addNewTool),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 }
 
-                final allTools = snapshot.data!;
                 final borrowedTools = _filterBorrowedTools(allTools);
-
-                if (borrowedTools.isEmpty) {
-                  return Center(child: Text(l10n.noToolsAvailable));
-                }
-
                 final overdueTools = _getOverdueTools(borrowedTools);
                 final dueSoonTools = _getDueSoonTools(borrowedTools);
                 final regularBorrowedTools =
                     _getRegularBorrowedTools(borrowedTools);
 
-                final List<Widget> listItems = [];
+                final urgentCount = borrowedTools.where((t) {
+                  if (t.returnDate == null) return false;
+                  return DateFormatter.daysUntilDue(t.returnDate!) <= 3;
+                }).length;
+
+                if (borrowedTools.isEmpty) {
+                  return Column(
+                    children: [
+                      _buildSummaryBar(
+                        totalCount: allTools.length,
+                        borrowedCount: 0,
+                        dueSoonCount: 0,
+                        overdueCount: 0,
+                        l10n: l10n,
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24.0),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_outline,
+                                  size: 68,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  l10n.allToolsInShedTitle,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  l10n.allToolsInShedSubtitle,
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
+                final List<Widget> listItems = [
+                  _buildSummaryBar(
+                    totalCount: allTools.length,
+                    borrowedCount: borrowedTools.length,
+                    dueSoonCount: dueSoonTools.length,
+                    overdueCount: overdueTools.length,
+                    l10n: l10n,
+                  ),
+                  _buildAttentionBanner(urgentCount, l10n),
+                ];
 
                 if (overdueTools.isNotEmpty) {
                   listItems.add(Padding(
-                    padding: const EdgeInsets.all(8.0),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                     child: Text(
                       '${l10n.overdue} (${overdueTools.length})',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -178,11 +349,11 @@ class DashboardPageState extends State<DashboardPage> {
 
                 if (dueSoonTools.isNotEmpty) {
                   listItems.add(Padding(
-                    padding: const EdgeInsets.all(8.0),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                     child: Text(
                       '${l10n.dueSoon} (${dueSoonTools.length})',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Colors.orange,
+                            color: Colors.orange.shade800,
                             fontWeight: FontWeight.bold,
                           ),
                     ),
@@ -193,7 +364,7 @@ class DashboardPageState extends State<DashboardPage> {
 
                 if (regularBorrowedTools.isNotEmpty) {
                   listItems.add(Padding(
-                    padding: const EdgeInsets.all(8.0),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                     child: Text(
                       '${l10n.otherBorrowedItems} (${regularBorrowedTools.length})',
                       style: Theme.of(context).textTheme.titleMedium,
@@ -203,7 +374,7 @@ class DashboardPageState extends State<DashboardPage> {
                 }
 
                 return ListView(
-                  padding: const EdgeInsets.only(bottom: 80),
+                  padding: const EdgeInsets.only(bottom: 88),
                   children: listItems,
                 );
               },
@@ -216,7 +387,7 @@ class DashboardPageState extends State<DashboardPage> {
         heroTag: 'borrow_tool_dashboard',
         onPressed: () => _showSelectToolToBorrowDialog(context),
         tooltip: l10n.borrowTool,
-        icon: const Icon(Icons.add_shopping_cart),
+        icon: const Icon(Icons.outbox_outlined),
         label: Text(l10n.borrowTool),
       ),
     );
@@ -225,9 +396,13 @@ class DashboardPageState extends State<DashboardPage> {
   Widget _buildToolTile(Tool tool) {
     final l10n = AppLocalizations.of(context)!;
     final (statusText, statusColor) = _getToolStatus(tool, context);
+    final hasPhone =
+        tool.borrowerPhone != null && tool.borrowerPhone!.trim().isNotEmpty;
+    final hasEmail =
+        tool.borrowerEmail != null && tool.borrowerEmail!.trim().isNotEmpty;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+      margin: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: ListTile(
         leading: _buildToolThumbnail(tool.imagePath),
         title: Text(
@@ -248,10 +423,43 @@ class DashboardPageState extends State<DashboardPage> {
               Text(l10n.returnBy(DateFormatter.format(tool.returnDate!))),
           ],
         ),
-        trailing: IconButton(
-          icon: const Icon(Icons.undo),
-          tooltip: l10n.returnTool,
-          onPressed: () => _showReturnToolDialog(tool),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasPhone) ...[
+              IconButton(
+                icon: const Icon(Icons.phone_outlined, size: 20),
+                tooltip: l10n.callBorrower,
+                onPressed: () => _launchContactUri(
+                  Uri(scheme: 'tel', path: tool.borrowerPhone!.trim()),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.sms_outlined, size: 20),
+                tooltip: l10n.smsBorrower,
+                onPressed: () => _launchContactUri(
+                  Uri(scheme: 'sms', path: tool.borrowerPhone!.trim()),
+                ),
+              ),
+            ],
+            if (hasEmail)
+              IconButton(
+                icon: const Icon(Icons.email_outlined, size: 20),
+                tooltip: l10n.emailBorrower,
+                onPressed: () => _launchContactUri(
+                  Uri(
+                    scheme: 'mailto',
+                    path: tool.borrowerEmail!.trim(),
+                    queryParameters: {'subject': tool.name},
+                  ),
+                ),
+              ),
+            IconButton(
+              icon: const Icon(Icons.undo),
+              tooltip: l10n.returnTool,
+              onPressed: () => _showReturnToolDialog(tool),
+            ),
+          ],
         ),
         onTap: () => _showReturnToolDialog(tool),
       ),
@@ -698,7 +906,6 @@ class DashboardPageState extends State<DashboardPage> {
                               await _firestoreService.addBorrowHistory(
                                   tool.id, historyEntry);
 
-                              // Preserve tool.notes while clearing only borrow-state fields
                               final updatedTool = tool.copyWith(
                                 isBorrowed: false,
                                 borrowDate: null,
@@ -721,8 +928,8 @@ class DashboardPageState extends State<DashboardPage> {
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content:
-                                        Text(l10n.toolReturnedSuccess(tool.name)),
+                                    content: Text(
+                                        l10n.toolReturnedSuccess(tool.name)),
                                     backgroundColor: Colors.green,
                                   ),
                                 );
@@ -763,5 +970,52 @@ class DashboardPageState extends State<DashboardPage> {
     } finally {
       notesController.dispose();
     }
+  }
+}
+
+class _SummaryStatCard extends StatelessWidget {
+  final String label;
+  final int count;
+  final Color color;
+  final IconData icon;
+
+  const _SummaryStatCard({
+    required this.label,
+    required this.count,
+    required this.color,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(height: 4),
+              Text(
+                '$count',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

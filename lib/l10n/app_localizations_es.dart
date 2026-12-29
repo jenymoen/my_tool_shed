@@ -702,4 +702,252 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get failedToRemoveFromCommunity =>
       'Error al quitar la herramienta de la comunidad';
+
+  @override
+  String get appearance => 'Apariencia';
+
+  @override
+  String get themeSystem => 'Predeterminado del sistema';
+
+  @override
+  String get themeLight => 'Modo claro';
+
+  @override
+  String get themeDark => 'Modo oscuro';
+
+  @override
+  String get personalizedAds => 'Anuncios personalizados';
+
+  @override
+  String get personalizedAdsSubtitle =>
+      'Permitir anuncios personalizados en móvil (desactivar para anuncios no personalizados)';
+
+  @override
+  String get appVersion => 'Versión de la app';
+
+  @override
+  String get dangerZone => 'Cuenta y privacidad';
+
+  @override
+  String get deleteAccount => 'Eliminar cuenta';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'Eliminar permanentemente tu cuenta, herramientas y perfil comunitario';
+
+  @override
+  String get deleteAccountConfirmTitle => '¿Eliminar cuenta permanentemente?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Esto eliminará permanentemente todas tus herramientas, historial de préstamos y datos de perfil. Esta acción no se puede deshacer.';
+
+  @override
+  String get deleteAccountRequiresRecentLogin =>
+      'Por seguridad, cierra sesión, vuelve a iniciar sesión e intenta eliminar tu cuenta de nuevo.';
+
+  @override
+  String get accountDeletedSuccess => 'Tu cuenta ha sido eliminada.';
+
+  @override
+  String errorDeletingAccount(String error) {
+    return 'No se pudo eliminar la cuenta: $error';
+  }
+
+  @override
+  String get totalToolsCount => 'Total';
+
+  @override
+  String get borrowedCountLabel => 'Prestadas';
+
+  @override
+  String get dueSoonCountLabel => 'Por vencer';
+
+  @override
+  String get overdueCountLabel => 'Vencidas';
+
+  @override
+  String get allToolsInShedTitle =>
+      '¡Todas las herramientas están en el cobertizo!';
+
+  @override
+  String get allToolsInShedSubtitle =>
+      'Cuando prestes una herramienta, aquí aparecerán las fechas de vencimiento y accesos rápidos de contacto.';
+
+  @override
+  String get callBorrower => 'Llamar al prestatario';
+
+  @override
+  String get smsBorrower => 'Enviar SMS';
+
+  @override
+  String get emailBorrower => 'Enviar correo';
+
+  @override
+  String overdueBannerMessage(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count herramientas prestadas requieren atención (vencidas o vencen en 3 días).',
+      one:
+          '1 herramienta prestada requiere atención (vencida o vence en 3 días).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAll => 'Todas';
+
+  @override
+  String get filterShared => 'Compartidas';
+
+  @override
+  String get categoryLabel => 'Categoría';
+
+  @override
+  String get selectCategoryOptional => 'Seleccionar categoría (opcional)';
+
+  @override
+  String get catPowerTools => 'Herramientas eléctricas';
+
+  @override
+  String get catHandTools => 'Herramientas manuales';
+
+  @override
+  String get catGarden => 'Jardín y exterior';
+
+  @override
+  String get catMeasuring => 'Medición';
+
+  @override
+  String get catPainting => 'Pintura y acabado';
+
+  @override
+  String get catAutomotive => 'Automotriz';
+
+  @override
+  String get catLadders => 'Escaleras';
+
+  @override
+  String get catOther => 'Otro';
+
+  @override
+  String get condNew => 'Nueva';
+
+  @override
+  String get condExcellent => 'Excelente';
+
+  @override
+  String get condGood => 'Buena';
+
+  @override
+  String get condFair => 'Usada';
+
+  @override
+  String get condNeedsService => 'Requiere mantenimiento';
+
+  @override
+  String get customBrandLabel => 'Marca personalizada';
+
+  @override
+  String get locationHint => 'p. ej. Garaje, Estante B2';
+
+  @override
+  String get notesLabel => 'Notas';
+
+  @override
+  String get selectMaintenanceDate => 'Cambiar fecha';
+
+  @override
+  String get borrowHistoryTitle => 'Historial de Préstamos';
+
+  @override
+  String get noBorrowHistoryYet =>
+      'Aún no hay historial de préstamos registrado.';
+
+  @override
+  String borrowedPeriod(String borrowDate, String returnDate) {
+    return 'Prestado: $borrowDate • Devuelto: $returnDate';
+  }
+
+  @override
+  String get rateTool => 'Calificar Herramienta';
+
+  @override
+  String rateToolTitle(String toolName) {
+    return 'Calificar $toolName';
+  }
+
+  @override
+  String get yourRating => 'Tu Calificación';
+
+  @override
+  String get reviewCommentOptional => 'Comentario (opcional)';
+
+  @override
+  String get returnedOnTime => 'Devuelto a tiempo';
+
+  @override
+  String get inGoodCondition => 'Herramienta en buen estado';
+
+  @override
+  String get submitRating => 'Enviar Calificación';
+
+  @override
+  String get ratingSubmittedSuccess =>
+      '¡Gracias! Tu calificación fue guardada.';
+
+  @override
+  String errorSubmittingRating(String error) {
+    return 'No se pudo enviar la calificación: $error';
+  }
+
+  @override
+  String get requestsTab => 'Solicitudes';
+
+  @override
+  String get incomingRequests => 'Recibidas';
+
+  @override
+  String get outgoingRequests => 'Enviadas';
+
+  @override
+  String get noIncomingRequests => 'No hay solicitudes de préstamo recibidas.';
+
+  @override
+  String get noOutgoingRequests =>
+      'Aún no has enviado solicitudes de préstamo.';
+
+  @override
+  String requestedBy(String name) {
+    return 'Solicitado por: $name';
+  }
+
+  @override
+  String requestDates(String startDate, String endDate) {
+    return '$startDate – $endDate';
+  }
+
+  @override
+  String get approve => 'Aprobar';
+
+  @override
+  String get decline => 'Rechazar';
+
+  @override
+  String get statusPending => 'Pendiente';
+
+  @override
+  String get statusApproved => 'Aprobada';
+
+  @override
+  String get statusDeclined => 'Rechazada';
+
+  @override
+  String get requestApprovedSuccess =>
+      '¡Solicitud aprobada y herramienta marcada como prestada!';
+
+  @override
+  String get requestDeclinedSuccess => 'Solicitud rechazada.';
 }

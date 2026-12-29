@@ -1298,6 +1298,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to remove tool from community'**
   String get failedToRemoveFromCommunity;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light mode'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mode'**
+  String get themeDark;
+
+  /// No description provided for @personalizedAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalized Ads'**
+  String get personalizedAds;
+
+  /// No description provided for @personalizedAdsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow personalized ads on mobile (turn off for non-personalized ads)'**
+  String get personalizedAdsSubtitle;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App Version'**
+  String get appVersion;
+
+  /// No description provided for @dangerZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & Privacy'**
+  String get dangerZone;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete your account, tools, and community profile'**
+  String get deleteAccountSubtitle;
+
+  /// No description provided for @deleteAccountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Account Permanently?'**
+  String get deleteAccountConfirmTitle;
+
+  /// No description provided for @deleteAccountConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will permanently delete all your tools, borrow history, and profile data. This action cannot be undone.'**
+  String get deleteAccountConfirmBody;
+
+  /// No description provided for @deleteAccountRequiresRecentLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'For security reasons, please log out, log back in, and try deleting your account again.'**
+  String get deleteAccountRequiresRecentLogin;
+
+  /// No description provided for @accountDeletedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get accountDeletedSuccess;
+
+  /// No description provided for @errorDeletingAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete account: {error}'**
+  String errorDeletingAccount(String error);
+
+  /// No description provided for @totalToolsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get totalToolsCount;
+
+  /// No description provided for @borrowedCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Borrowed'**
+  String get borrowedCountLabel;
+
+  /// No description provided for @dueSoonCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due Soon'**
+  String get dueSoonCountLabel;
+
+  /// No description provided for @overdueCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get overdueCountLabel;
+
+  /// No description provided for @allToolsInShedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All tools are safely in the shed!'**
+  String get allToolsInShedTitle;
+
+  /// No description provided for @allToolsInShedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When you lend out a tool, due dates and borrower contact shortcuts will appear here.'**
+  String get allToolsInShedSubtitle;
+
+  /// No description provided for @callBorrower.
+  ///
+  /// In en, this message translates to:
+  /// **'Call borrower'**
+  String get callBorrower;
+
+  /// No description provided for @smsBorrower.
+  ///
+  /// In en, this message translates to:
+  /// **'Send SMS'**
+  String get smsBorrower;
+
+  /// No description provided for @emailBorrower.
+  ///
+  /// In en, this message translates to:
+  /// **'Send email'**
+  String get emailBorrower;
+
+  /// No description provided for @overdueBannerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 borrowed tool needs attention (overdue or due within 3 days).} other{{count} borrowed tools need attention (overdue or due within 3 days).}}'**
+  String overdueBannerMessage(num count);
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @filterShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get filterShared;
+
+  /// No description provided for @categoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get categoryLabel;
+
+  /// No description provided for @selectCategoryOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Select category (optional)'**
+  String get selectCategoryOptional;
+
+  /// No description provided for @catPowerTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Power Tools'**
+  String get catPowerTools;
+
+  /// No description provided for @catHandTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand Tools'**
+  String get catHandTools;
+
+  /// No description provided for @catGarden.
+  ///
+  /// In en, this message translates to:
+  /// **'Garden & Outdoor'**
+  String get catGarden;
+
+  /// No description provided for @catMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring & Layout'**
+  String get catMeasuring;
+
+  /// No description provided for @catPainting.
+  ///
+  /// In en, this message translates to:
+  /// **'Painting & Finishing'**
+  String get catPainting;
+
+  /// No description provided for @catAutomotive.
+  ///
+  /// In en, this message translates to:
+  /// **'Automotive'**
+  String get catAutomotive;
+
+  /// No description provided for @catLadders.
+  ///
+  /// In en, this message translates to:
+  /// **'Ladders & Access'**
+  String get catLadders;
+
+  /// No description provided for @catOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get catOther;
+
+  /// No description provided for @condNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get condNew;
+
+  /// No description provided for @condExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get condExcellent;
+
+  /// No description provided for @condGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get condGood;
+
+  /// No description provided for @condFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Used / Fair'**
+  String get condFair;
+
+  /// No description provided for @condNeedsService.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Maintenance'**
+  String get condNeedsService;
+
+  /// No description provided for @customBrandLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom brand name'**
+  String get customBrandLabel;
+
+  /// No description provided for @locationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Garage, Shelf B2'**
+  String get locationHint;
+
+  /// No description provided for @notesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get notesLabel;
+
+  /// No description provided for @selectMaintenanceDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Date'**
+  String get selectMaintenanceDate;
+
+  /// No description provided for @borrowHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Borrow History'**
+  String get borrowHistoryTitle;
+
+  /// No description provided for @noBorrowHistoryYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No borrow history recorded yet.'**
+  String get noBorrowHistoryYet;
+
+  /// No description provided for @borrowedPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Borrowed: {borrowDate} • Returned: {returnDate}'**
+  String borrowedPeriod(String borrowDate, String returnDate);
+
+  /// No description provided for @rateTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate Tool'**
+  String get rateTool;
+
+  /// No description provided for @rateToolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {toolName}'**
+  String rateToolTitle(String toolName);
+
+  /// No description provided for @yourRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Rating'**
+  String get yourRating;
+
+  /// No description provided for @reviewCommentOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment (optional)'**
+  String get reviewCommentOptional;
+
+  /// No description provided for @returnedOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned on time'**
+  String get returnedOnTime;
+
+  /// No description provided for @inGoodCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool in good condition'**
+  String get inGoodCondition;
+
+  /// No description provided for @submitRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Rating'**
+  String get submitRating;
+
+  /// No description provided for @ratingSubmittedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! Your rating has been saved.'**
+  String get ratingSubmittedSuccess;
+
+  /// No description provided for @errorSubmittingRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not submit rating: {error}'**
+  String errorSubmittingRating(String error);
+
+  /// No description provided for @requestsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get requestsTab;
+
+  /// No description provided for @incomingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming'**
+  String get incomingRequests;
+
+  /// No description provided for @outgoingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get outgoingRequests;
+
+  /// No description provided for @noIncomingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'No incoming borrow requests.'**
+  String get noIncomingRequests;
+
+  /// No description provided for @noOutgoingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t sent any borrow requests yet.'**
+  String get noOutgoingRequests;
+
+  /// No description provided for @requestedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested by: {name}'**
+  String requestedBy(String name);
+
+  /// No description provided for @requestDates.
+  ///
+  /// In en, this message translates to:
+  /// **'{startDate} – {endDate}'**
+  String requestDates(String startDate, String endDate);
+
+  /// No description provided for @approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approve;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get statusPending;
+
+  /// No description provided for @statusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get statusApproved;
+
+  /// No description provided for @statusDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get statusDeclined;
+
+  /// No description provided for @requestApprovedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Request approved and tool marked as borrowed!'**
+  String get requestApprovedSuccess;
+
+  /// No description provided for @requestDeclinedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Request declined.'**
+  String get requestDeclinedSuccess;
 }
 
 class _AppLocalizationsDelegate

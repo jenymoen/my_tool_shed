@@ -1,11 +1,12 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:my_tool_shed/l10n/app_localizations.dart';
+import 'package:my_tool_shed/models/borrow_request.dart';
 import 'package:my_tool_shed/models/community_member.dart';
 import 'package:my_tool_shed/models/tool.dart';
 import 'package:my_tool_shed/models/tool_rating.dart';
 import 'package:my_tool_shed/services/community_service.dart';
+import 'package:my_tool_shed/services/firestore_service.dart';
 import 'package:my_tool_shed/utils/date_formatter.dart';
 import 'package:my_tool_shed/utils/logger.dart';
 import 'package:my_tool_shed/widgets/community/borrow_request_dialog.dart';
@@ -29,8 +30,10 @@ class ToolDetailsPage extends StatefulWidget {
 class _ToolDetailsPageState extends State<ToolDetailsPage> {
   late Tool _tool;
   final _communityService = CommunityService();
+  final _firestoreService = FirestoreService();
   late final Stream<List<ToolRating>> _ratingsStream =
       _communityService.getToolRatings(widget.tool.id);
+  Stream<List<BorrowHistory>>? _borrowHistoryStream;
 
   String get _effectiveUserId => widget.currentUserId.isNotEmpty
       ? widget.currentUserId
@@ -40,6 +43,10 @@ class _ToolDetailsPageState extends State<ToolDetailsPage> {
   void initState() {
     super.initState();
     _tool = widget.tool;
+    if (_tool.ownerId == _effectiveUserId && _tool.id.isNotEmpty) {
+      _borrowHistoryStream =
+          _firestoreService.getBorrowHistoryStream(_tool.id);
+    }
   }
 
   void _updateTool(Tool updatedTool) {
@@ -47,6 +54,15 @@ class _ToolDetailsPageState extends State<ToolDetailsPage> {
     setState(() {
       _tool = updatedTool;
     });
+  }
+
+  String _resolveCurrentUserName(AppLocalizations l10n) {
+    final user = FirebaseAuth.instance.currentUser;
+    final display = user?.displayName?.trim();
+    if (display != null && display.isNotEmpty) return display;
+    final emailPrefix = user?.email?.split('@').first.trim();
+    if (emailPrefix != null && emailPrefix.isNotEmpty) return emailPrefix;
+    return l10n.defaultUser;
   }
 
   void _showBorrowRequestDialog() {
@@ -60,19 +76,18 @@ class _ToolDetailsPageState extends State<ToolDetailsPage> {
         tool: _tool,
         onSubmit: (startDate, endDate, notes) async {
           try {
-            await FirebaseFirestore.instance.collection('borrow_requests').add({
-              'toolId': _tool.id,
-              'toolName': _tool.name,
-              'borrowerId': uid,
-              'borrowerName':
-                  FirebaseAuth.instance.currentUser?.displayName ?? l10n.defaultUser,
-              'ownerId': _tool.ownerId,
-              'requestDate': Timestamp.fromDate(startDate),
-              'dueDate': Timestamp.fromDate(endDate),
-              'notes': notes.trim().isEmpty ? null : notes.trim(),
-              'status': 'pending',
-              'createdAt': FieldValue.serverTimestamp(),
-            });
+            final req = BorrowRequest(
+              id: '',
+              toolId: _tool.id,
+              toolName: _tool.name,
+              borrowerId: uid,
+              borrowerName: _resolveCurrentUserName(l10n),
+              ownerId: _tool.ownerId,
+              requestDate: startDate,
+              dueDate: endDate,
+              notes: notes.trim().isEmpty ? null : notes.trim(),
+            );
+            await _communityService.submitBorrowRequest(req);
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -94,6 +109,173 @@ class _ToolDetailsPageState extends State<ToolDetailsPage> {
         },
       ),
     );
+  }
+
+  Future<void> _showRateToolDialog() async {
+    final uid = _effectiveUserId;
+    if (uid.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+
+    double selectedStars = 5.0;
+    bool isOnTime = true;
+    bool isInGoodCondition = true;
+    bool isSubmitting = false;
+    final commentController = TextEditingController();
+
+    try {
+      await showDialog(
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              return AlertDialog(
+                title: Text(l10n.rateToolTitle(_tool.name)),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.yourRating,
+                        style: Theme.of(dialogContext).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(5, (index) {
+                          final starValue = (index + 1).toDouble();
+                          final filled = starValue <= selectedStars;
+                          return IconButton(
+                            icon: Icon(
+                              filled ? Icons.star : Icons.star_border,
+                              color: Colors.amber,
+                              size: 34,
+                            ),
+                            onPressed: isSubmitting
+                                ? null
+                                : () {
+                                    setDialogState(() {
+                                      selectedStars = starValue;
+                                    });
+                                  },
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: commentController,
+                        decoration: InputDecoration(
+                          labelText: l10n.reviewCommentOptional,
+                          border: const OutlineInputBorder(),
+                        ),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.returnedOnTime),
+                        value: isOnTime,
+                        onChanged: isSubmitting
+                            ? null
+                            : (val) =>
+                                setDialogState(() => isOnTime = val ?? true),
+                      ),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.inGoodCondition),
+                        value: isInGoodCondition,
+                        onChanged: isSubmitting
+                            ? null
+                            : (val) => setDialogState(
+                                () => isInGoodCondition = val ?? true),
+                      ),
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed:
+                        isSubmitting ? null : () => Navigator.pop(dialogContext),
+                    child: Text(l10n.cancel),
+                  ),
+                  FilledButton(
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            setDialogState(() => isSubmitting = true);
+                            try {
+                              final raterName = _resolveCurrentUserName(l10n);
+                              final rating = ToolRating(
+                                id: '',
+                                toolId: _tool.id,
+                                raterId: uid,
+                                raterName: raterName,
+                                borrowerId: uid,
+                                borrowerName: raterName,
+                                rating: selectedStars,
+                                comment: commentController.text.trim().isEmpty
+                                    ? null
+                                    : commentController.text.trim(),
+                                isOnTime: isOnTime,
+                                isInGoodCondition: isInGoodCondition,
+                              );
+                              await _communityService.addToolRating(rating);
+
+                              final newCount = _tool.totalCommunityRatings + 1;
+                              final newAvg = ((_tool.communityRating *
+                                          _tool.totalCommunityRatings) +
+                                      selectedStars) /
+                                  newCount;
+                              _updateTool(
+                                _tool.copyWith(
+                                  communityRating: newAvg,
+                                  totalCommunityRatings: newCount,
+                                ),
+                              );
+
+                              if (dialogContext.mounted) {
+                                Navigator.pop(dialogContext);
+                              }
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.ratingSubmittedSuccess),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (dialogContext.mounted) {
+                                setDialogState(() => isSubmitting = false);
+                              }
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content:
+                                        Text(l10n.errorSubmittingRating('$e')),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                    child: isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(l10n.submitRating),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      commentController.dispose();
+    }
   }
 
   Future<void> _showAddBorrowerDialog(List<String> allowedBorrowers,
@@ -433,6 +615,8 @@ class _ToolDetailsPageState extends State<ToolDetailsPage> {
         _tool.isAvailableForCommunity &&
         !_tool.isBorrowed &&
         isAllowedBorrower;
+    final canRateTool =
+        !isOwner && _tool.isAvailableForCommunity && currentUid.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -451,6 +635,7 @@ class _ToolDetailsPageState extends State<ToolDetailsPage> {
         ],
       ),
       body: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 88),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -542,6 +727,14 @@ class _ToolDetailsPageState extends State<ToolDetailsPage> {
                     ),
                     const SizedBox(height: 16),
                   ],
+                  if (_tool.notes != null && _tool.notes!.isNotEmpty) ...[
+                    _InfoRow(
+                      icon: Icons.description_outlined,
+                      title: l10n.notesLabel,
+                      content: _tool.notes!,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   _InfoRow(
                     icon: Icons.calendar_today,
                     title: l10n.lastMaintenance,
@@ -597,13 +790,92 @@ class _ToolDetailsPageState extends State<ToolDetailsPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                   ],
-                  Text(
-                    l10n.ratingsAndReviews,
-                    style: Theme.of(context).textTheme.titleLarge,
+
+                  // Owner-only Borrow History section
+                  if (isOwner && _borrowHistoryStream != null) ...[
+                    Text(
+                      l10n.borrowHistoryTitle,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    StreamBuilder<List<BorrowHistory>>(
+                      stream: _borrowHistoryStream,
+                      builder: (context, historySnap) {
+                        if (historySnap.hasError) {
+                          return Text(
+                              l10n.errorLoadingData('${historySnap.error}'));
+                        }
+                        if (!historySnap.hasData) {
+                          return const CircularProgressIndicator();
+                        }
+                        final historyList = historySnap.data!;
+                        if (historyList.isEmpty) {
+                          return Text(l10n.noBorrowHistoryYet);
+                        }
+                        return ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: historyList.length,
+                          itemBuilder: (context, index) {
+                            final item = historyList[index];
+                            return Card(
+                              child: ListTile(
+                                leading: const Icon(Icons.history),
+                                title: Text(
+                                  item.borrowerName,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600),
+                                ),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.borrowedPeriod(
+                                        DateFormatter.format(item.borrowDate),
+                                        item.returnDate != null
+                                            ? DateFormatter.format(
+                                                item.returnDate!)
+                                            : l10n.borrowed,
+                                      ),
+                                    ),
+                                    if (item.notes != null &&
+                                        item.notes!.isNotEmpty)
+                                      Text(
+                                        item.notes!,
+                                        style: const TextStyle(
+                                            fontStyle: FontStyle.italic),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // Ratings & Reviews section + Rate Tool button
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.ratingsAndReviews,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      if (canRateTool)
+                        OutlinedButton.icon(
+                          onPressed: _showRateToolDialog,
+                          icon: const Icon(Icons.star_rate_rounded, size: 18),
+                          label: Text(l10n.rateTool),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   StreamBuilder<List<ToolRating>>(
                     stream: _ratingsStream,
                     builder: (context, snapshot) {

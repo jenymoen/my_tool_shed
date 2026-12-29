@@ -462,5 +462,137 @@
   "removeFromCommunity": "Remove from Community",
   "removeFromCommunityConfirmation": "Are you sure you want to remove this tool from community sharing? This will prevent other members from borrowing it.",
   "toolRemovedFromSharing": "Tool removed from community sharing",
-  "failedToRemoveFromCommunity": "Failed to remove tool from community"
+  "failedToRemoveFromCommunity": "Failed to remove tool from community",
+
+  "appearance": "Appearance",
+  "themeSystem": "System default",
+  "themeLight": "Light mode",
+  "themeDark": "Dark mode",
+  "personalizedAds": "Personalized Ads",
+  "personalizedAdsSubtitle": "Allow personalized ads on mobile (turn off for non-personalized ads)",
+  "appVersion": "App Version",
+  "dangerZone": "Account & Privacy",
+  "deleteAccount": "Delete Account",
+  "deleteAccountSubtitle": "Permanently delete your account, tools, and community profile",
+  "deleteAccountConfirmTitle": "Delete Account Permanently?",
+  "deleteAccountConfirmBody": "This will permanently delete all your tools, borrow history, and profile data. This action cannot be undone.",
+  "deleteAccountRequiresRecentLogin": "For security reasons, please log out, log back in, and try deleting your account again.",
+  "accountDeletedSuccess": "Your account has been deleted.",
+  "errorDeletingAccount": "Could not delete account: {error}",
+  "@errorDeletingAccount": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "totalToolsCount": "Total",
+  "borrowedCountLabel": "Borrowed",
+  "dueSoonCountLabel": "Due Soon",
+  "overdueCountLabel": "Overdue",
+  "allToolsInShedTitle": "All tools are safely in the shed!",
+  "allToolsInShedSubtitle": "When you lend out a tool, due dates and borrower contact shortcuts will appear here.",
+  "callBorrower": "Call borrower",
+  "smsBorrower": "Send SMS",
+  "emailBorrower": "Send email",
+  "overdueBannerMessage": "{count, plural, =1{1 borrowed tool needs attention (overdue or due within 3 days).} other{{count} borrowed tools need attention (overdue or due within 3 days).}}",
+  "@overdueBannerMessage": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+
+  "filterAll": "All",
+  "filterShared": "Shared",
+  "categoryLabel": "Category",
+  "selectCategoryOptional": "Select category (optional)",
+  "catPowerTools": "Power Tools",
+  "catHandTools": "Hand Tools",
+  "catGarden": "Garden & Outdoor",
+  "catMeasuring": "Measuring & Layout",
+  "catPainting": "Painting & Finishing",
+  "catAutomotive": "Automotive",
+  "catLadders": "Ladders & Access",
+  "catOther": "Other",
+  "condNew": "New",
+  "condExcellent": "Excellent",
+  "condGood": "Good",
+  "condFair": "Used / Fair",
+  "condNeedsService": "Needs Maintenance",
+  "customBrandLabel": "Custom brand name",
+  "locationHint": "e.g. Garage, Shelf B2",
+  "notesLabel": "Notes",
+  "selectMaintenanceDate": "Change Date",
+
+  "borrowHistoryTitle": "Borrow History",
+  "noBorrowHistoryYet": "No borrow history recorded yet.",
+  "borrowedPeriod": "Borrowed: {borrowDate} • Returned: {returnDate}",
+  "@borrowedPeriod": {
+    "placeholders": {
+      "borrowDate": {
+        "type": "String"
+      },
+      "returnDate": {
+        "type": "String"
+      }
+    }
+  },
+  "rateTool": "Rate Tool",
+  "rateToolTitle": "Rate {toolName}",
+  "@rateToolTitle": {
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "yourRating": "Your Rating",
+  "reviewCommentOptional": "Comment (optional)",
+  "returnedOnTime": "Returned on time",
+  "inGoodCondition": "Tool in good condition",
+  "submitRating": "Submit Rating",
+  "ratingSubmittedSuccess": "Thank you! Your rating has been saved.",
+  "errorSubmittingRating": "Could not submit rating: {error}",
+  "@errorSubmittingRating": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "requestsTab": "Requests",
+  "incomingRequests": "Incoming",
+  "outgoingRequests": "Sent",
+  "noIncomingRequests": "No incoming borrow requests.",
+  "noOutgoingRequests": "You haven't sent any borrow requests yet.",
+  "requestedBy": "Requested by: {name}",
+  "@requestedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestDates": "{startDate} – {endDate}",
+  "@requestDates": {
+    "placeholders": {
+      "startDate": {
+        "type": "String"
+      },
+      "endDate": {
+        "type": "String"
+      }
+    }
+  },
+  "approve": "Approve",
+  "decline": "Decline",
+  "statusPending": "Pending",
+  "statusApproved": "Approved",
+  "statusDeclined": "Declined",
+  "requestApprovedSuccess": "Request approved and tool marked as borrowed!",
+  "requestDeclinedSuccess": "Request declined."
 }

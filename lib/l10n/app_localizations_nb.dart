@@ -700,4 +700,249 @@ class AppLocalizationsNb extends AppLocalizations {
   @override
   String get failedToRemoveFromCommunity =>
       'Kunne ikke fjerne verktøyet fra fellesskapet';
+
+  @override
+  String get appearance => 'Utseende';
+
+  @override
+  String get themeSystem => 'Følg systemet';
+
+  @override
+  String get themeLight => 'Lys modus';
+
+  @override
+  String get themeDark => 'Mørk modus';
+
+  @override
+  String get personalizedAds => 'Tilpassede annonser';
+
+  @override
+  String get personalizedAdsSubtitle =>
+      'Tillat tilpassede annonser på mobil (slå av for ikke-tilpassede annonser)';
+
+  @override
+  String get appVersion => 'Appversjon';
+
+  @override
+  String get dangerZone => 'Konto og personvern';
+
+  @override
+  String get deleteAccount => 'Slett konto';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'Slett kontoen din, verktøyene dine og fellesskapsprofilen permanent';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Slette kontoen permanent?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Dette sletter alle verktøyene dine, lånehistorikk og profildata permanent. Handlingen kan ikke angres.';
+
+  @override
+  String get deleteAccountRequiresRecentLogin =>
+      'Av sikkerhetshensyn må du logge ut, logge inn på nytt og prøve å slette kontoen igjen.';
+
+  @override
+  String get accountDeletedSuccess => 'Kontoen din er slettet.';
+
+  @override
+  String errorDeletingAccount(String error) {
+    return 'Kunne ikke slette konto: $error';
+  }
+
+  @override
+  String get totalToolsCount => 'Totalt';
+
+  @override
+  String get borrowedCountLabel => 'Utlånt';
+
+  @override
+  String get dueSoonCountLabel => 'Snart forfall';
+
+  @override
+  String get overdueCountLabel => 'Forfalt';
+
+  @override
+  String get allToolsInShedTitle => 'Alle verktøy er trygt på plass i skuret!';
+
+  @override
+  String get allToolsInShedSubtitle =>
+      'Når du låner ut et verktøy, vises forfallsdatoer og hurtigknapper for kontakt med låntaker her.';
+
+  @override
+  String get callBorrower => 'Ring låntaker';
+
+  @override
+  String get smsBorrower => 'Send SMS';
+
+  @override
+  String get emailBorrower => 'Send e-post';
+
+  @override
+  String overdueBannerMessage(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count utlånte verktøy krever oppfølging (forfalt eller forfaller innen 3 dager).',
+      one:
+          '1 utlånt verktøy krever oppfølging (forfalt eller forfaller innen 3 dager).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAll => 'Alle';
+
+  @override
+  String get filterShared => 'Delt';
+
+  @override
+  String get categoryLabel => 'Kategori';
+
+  @override
+  String get selectCategoryOptional => 'Velg kategori (valgfritt)';
+
+  @override
+  String get catPowerTools => 'Elektroverktøy';
+
+  @override
+  String get catHandTools => 'Håndverktøy';
+
+  @override
+  String get catGarden => 'Hage og ute';
+
+  @override
+  String get catMeasuring => 'Måleverktøy';
+
+  @override
+  String get catPainting => 'Maling og overflate';
+
+  @override
+  String get catAutomotive => 'Bil og mek';
+
+  @override
+  String get catLadders => 'Stiger og stillas';
+
+  @override
+  String get catOther => 'Annet';
+
+  @override
+  String get condNew => 'Ny';
+
+  @override
+  String get condExcellent => 'Utmerket';
+
+  @override
+  String get condGood => 'God';
+
+  @override
+  String get condFair => 'Brukt';
+
+  @override
+  String get condNeedsService => 'Trenger vedlikehold';
+
+  @override
+  String get customBrandLabel => 'Egendefinert merkenavn';
+
+  @override
+  String get locationHint => 'f.eks. Garasje, Hylle B2';
+
+  @override
+  String get notesLabel => 'Notater';
+
+  @override
+  String get selectMaintenanceDate => 'Endre dato';
+
+  @override
+  String get borrowHistoryTitle => 'Lånehistorikk';
+
+  @override
+  String get noBorrowHistoryYet => 'Ingen lånehistorikk registrert ennå.';
+
+  @override
+  String borrowedPeriod(String borrowDate, String returnDate) {
+    return 'Lånt: $borrowDate • Levert: $returnDate';
+  }
+
+  @override
+  String get rateTool => 'Gi vurdering';
+
+  @override
+  String rateToolTitle(String toolName) {
+    return 'Vurder $toolName';
+  }
+
+  @override
+  String get yourRating => 'Din vurdering';
+
+  @override
+  String get reviewCommentOptional => 'Kommentar (valgfritt)';
+
+  @override
+  String get returnedOnTime => 'Levert tilbake i tide';
+
+  @override
+  String get inGoodCondition => 'Verktøy i god stand';
+
+  @override
+  String get submitRating => 'Send vurdering';
+
+  @override
+  String get ratingSubmittedSuccess => 'Takk! Vurderingen din er lagret.';
+
+  @override
+  String errorSubmittingRating(String error) {
+    return 'Kunne ikke lagre vurdering: $error';
+  }
+
+  @override
+  String get requestsTab => 'Forespørsler';
+
+  @override
+  String get incomingRequests => 'Innkommende';
+
+  @override
+  String get outgoingRequests => 'Sendte';
+
+  @override
+  String get noIncomingRequests => 'Ingen innkommende låneforespørsler.';
+
+  @override
+  String get noOutgoingRequests =>
+      'Du har ikke sendt noen låneforespørsler ennå.';
+
+  @override
+  String requestedBy(String name) {
+    return 'Forespurt av: $name';
+  }
+
+  @override
+  String requestDates(String startDate, String endDate) {
+    return '$startDate – $endDate';
+  }
+
+  @override
+  String get approve => 'Godkjenn';
+
+  @override
+  String get decline => 'Avslå';
+
+  @override
+  String get statusPending => 'Venter';
+
+  @override
+  String get statusApproved => 'Godkjent';
+
+  @override
+  String get statusDeclined => 'Avslått';
+
+  @override
+  String get requestApprovedSuccess =>
+      'Forespørsel godkjent og verktøy registrert som utlånt!';
+
+  @override
+  String get requestDeclinedSuccess => 'Forespørsel avslått.';
 }

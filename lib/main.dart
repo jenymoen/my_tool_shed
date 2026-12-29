@@ -2,9 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:my_tool_shed/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:my_tool_shed/l10n/app_localizations.dart';
+import 'package:my_tool_shed/models/borrow_request.dart';
 import 'package:my_tool_shed/pages/community/community_page.dart';
 import 'package:my_tool_shed/pages/dashboard_page.dart';
 import 'package:my_tool_shed/pages/login_page.dart';
@@ -41,7 +42,6 @@ void main() async {
 
   await loadEnvFile();
 
-  // Initialize Mobile Ads SDK only on supported mobile platforms (Android & iOS)
   if (AdConstants.isSupportedPlatform) {
     try {
       await MobileAds.instance.initialize();
@@ -84,24 +84,41 @@ class _MyAppState extends State<MyApp> {
   final AuthService _authService = AuthService();
   late final Stream<User?> _authStateStream = _authService.authStateChanges;
   Locale _locale = const Locale('en');
+  ThemeMode _themeMode = ThemeMode.system;
 
   @override
   void initState() {
     super.initState();
-    _loadSavedLocale();
+    _loadSavedPreferences();
   }
 
-  Future<void> _loadSavedLocale() async {
+  Future<void> _loadSavedPreferences() async {
     final prefs = await SharedPreferences.getInstance();
     final savedLocale = prefs.getString('locale');
-    if (savedLocale != null && mounted) {
-      // Migrate legacy 'no' preference to 'nb'
+    final savedTheme = prefs.getString('theme_mode');
+
+    Locale? resolvedLocale;
+    if (savedLocale != null) {
       final normalized = savedLocale == 'no' ? 'nb' : savedLocale;
       if (normalized != savedLocale) {
         await prefs.setString('locale', normalized);
       }
+      resolvedLocale = Locale(normalized);
+    }
+
+    ThemeMode resolvedTheme = ThemeMode.system;
+    if (savedTheme == 'light') {
+      resolvedTheme = ThemeMode.light;
+    } else if (savedTheme == 'dark') {
+      resolvedTheme = ThemeMode.dark;
+    }
+
+    if (mounted) {
       setState(() {
-        _locale = Locale(normalized);
+        if (resolvedLocale != null) {
+          _locale = resolvedLocale;
+        }
+        _themeMode = resolvedTheme;
       });
     }
   }
@@ -117,57 +134,111 @@ class _MyAppState extends State<MyApp> {
     await prefs.setString('locale', normalized.languageCode);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'My Tool Shed',
-      locale: _locale,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.green,
-          primary: Colors.green.shade700,
-        ),
-        useMaterial3: true,
-        appBarTheme: AppBarTheme(
-          backgroundColor: Colors.green.shade700,
-          foregroundColor: Colors.white,
-          centerTitle: true,
-          titleTextStyle: const TextStyle(
-            color: Colors.white,
-            fontSize: 22.0,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        floatingActionButtonTheme: FloatingActionButtonThemeData(
-          backgroundColor: Colors.green.shade700,
-          foregroundColor: Colors.white,
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) return;
+    setState(() {
+      _themeMode = mode;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final serialized = switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+    await prefs.setString('theme_mode', serialized);
+  }
+
+  ThemeData _buildLightTheme() {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF2E7D32),
+      brightness: Brightness.light,
+    );
+    return ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          color: scheme.onPrimary,
+          fontSize: 21.0,
+          fontWeight: FontWeight.bold,
         ),
       ),
-      home: StreamBuilder<User?>(
-        stream: _authStateStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
-          final user = snapshot.data;
-          if (user != null) {
-            return _AuthenticatedShell(
-              user: user,
-              onLocaleChanged: setLocale,
-            );
-          }
-          return const LoginPage();
-        },
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+      ),
+    );
+  }
+
+  ThemeData _buildDarkTheme() {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF4CAF50),
+      brightness: Brightness.dark,
+    );
+    return ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.surfaceContainerHigh,
+        foregroundColor: scheme.onSurface,
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          color: scheme.onSurface,
+          fontSize: 21.0,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primaryContainer,
+        foregroundColor: scheme.onPrimaryContainer,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppNavigationScope(
+      currentSection: AppSection.dashboard,
+      onSelectSection: (_) {},
+      themeMode: _themeMode,
+      onThemeModeChanged: setThemeMode,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'My Tool Shed',
+        locale: _locale,
+        themeMode: _themeMode,
+        theme: _buildLightTheme(),
+        darkTheme: _buildDarkTheme(),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: StreamBuilder<User?>(
+          stream: _authStateStream,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final user = snapshot.data;
+            if (user != null) {
+              return _AuthenticatedShell(
+                user: user,
+                onLocaleChanged: setLocale,
+                themeMode: _themeMode,
+                onThemeModeChanged: setThemeMode,
+              );
+            }
+            return const LoginPage();
+          },
+        ),
       ),
     );
   }
@@ -176,10 +247,14 @@ class _MyAppState extends State<MyApp> {
 class _AuthenticatedShell extends StatefulWidget {
   final User user;
   final Function(Locale) onLocaleChanged;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   const _AuthenticatedShell({
     required this.user,
     required this.onLocaleChanged,
+    required this.themeMode,
+    required this.onThemeModeChanged,
   });
 
   @override
@@ -187,8 +262,11 @@ class _AuthenticatedShell extends StatefulWidget {
 }
 
 class _AuthenticatedShellState extends State<_AuthenticatedShell> {
+  final CommunityService _communityService = CommunityService();
   AppSection _currentSection = AppSection.dashboard;
   String? _ensuredForUid;
+  late Stream<List<BorrowRequest>> _incomingRequestsStream =
+      _communityService.getIncomingBorrowRequests(widget.user.uid);
 
   @override
   void initState() {
@@ -201,6 +279,8 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.user.uid != widget.user.uid) {
       _currentSection = AppSection.dashboard;
+      _incomingRequestsStream =
+          _communityService.getIncomingBorrowRequests(widget.user.uid);
       _ensureProfileIfNeeded();
     }
   }
@@ -208,7 +288,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   void _ensureProfileIfNeeded() {
     if (_ensuredForUid == widget.user.uid) return;
     _ensuredForUid = widget.user.uid;
-    CommunityService().ensureCurrentUserProfile(widget.user).catchError((e) {
+    _communityService.ensureCurrentUserProfile(widget.user).catchError((e) {
       AppLogger.warning('Could not auto-sync profile on startup: $e');
     });
   }
@@ -222,26 +302,73 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
 
   @override
   Widget build(BuildContext context) {
-    Widget activePage;
-    switch (_currentSection) {
-      case AppSection.dashboard:
-        activePage = DashboardPage(onLocaleChanged: widget.onLocaleChanged);
-        break;
-      case AppSection.tools:
-        activePage = ToolsPage(onLocaleChanged: widget.onLocaleChanged);
-        break;
-      case AppSection.community:
-        activePage = CommunityPage(onLocaleChanged: widget.onLocaleChanged);
-        break;
-      case AppSection.profile:
-        activePage = ProfilePage(onLocaleChanged: widget.onLocaleChanged);
-        break;
-    }
+    final l10n = AppLocalizations.of(context)!;
 
     return AppNavigationScope(
       currentSection: _currentSection,
       onSelectSection: _selectSection,
-      child: activePage,
+      themeMode: widget.themeMode,
+      onThemeModeChanged: widget.onThemeModeChanged,
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentSection.index,
+          children: [
+            DashboardPage(onLocaleChanged: widget.onLocaleChanged),
+            ToolsPage(onLocaleChanged: widget.onLocaleChanged),
+            CommunityPage(onLocaleChanged: widget.onLocaleChanged),
+            ProfilePage(onLocaleChanged: widget.onLocaleChanged),
+          ],
+        ),
+        bottomNavigationBar: StreamBuilder<List<BorrowRequest>>(
+          stream: _incomingRequestsStream,
+          builder: (context, snapshot) {
+            final pendingCount = (snapshot.data ?? const <BorrowRequest>[])
+                .where((r) => r.isPending)
+                .length;
+
+            Widget communityIcon = const Icon(Icons.people_outline);
+            Widget communitySelectedIcon = const Icon(Icons.people);
+            if (pendingCount > 0) {
+              communityIcon = Badge.count(
+                count: pendingCount,
+                child: communityIcon,
+              );
+              communitySelectedIcon = Badge.count(
+                count: pendingCount,
+                child: communitySelectedIcon,
+              );
+            }
+
+            return NavigationBar(
+              selectedIndex: _currentSection.index,
+              onDestinationSelected: (idx) =>
+                  _selectSection(AppSection.values[idx]),
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.dashboard_outlined),
+                  selectedIcon: const Icon(Icons.dashboard),
+                  label: l10n.dashboard,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.handyman_outlined),
+                  selectedIcon: const Icon(Icons.handyman),
+                  label: l10n.allTools,
+                ),
+                NavigationDestination(
+                  icon: communityIcon,
+                  selectedIcon: communitySelectedIcon,
+                  label: l10n.community,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.person_outline),
+                  selectedIcon: const Icon(Icons.person),
+                  label: l10n.profile,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }

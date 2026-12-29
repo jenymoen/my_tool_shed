@@ -10,11 +10,15 @@ enum AppSection {
 class AppNavigationScope extends InheritedWidget {
   final AppSection currentSection;
   final ValueChanged<AppSection> onSelectSection;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   const AppNavigationScope({
     super.key,
     required this.currentSection,
     required this.onSelectSection,
+    this.themeMode = ThemeMode.system,
+    required this.onThemeModeChanged,
     required super.child,
   });
 
@@ -24,6 +28,7 @@ class AppNavigationScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppNavigationScope oldWidget) {
-    return currentSection != oldWidget.currentSection;
+    return currentSection != oldWidget.currentSection ||
+        themeMode != oldWidget.themeMode;
   }
 }

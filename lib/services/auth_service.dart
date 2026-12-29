@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:my_tool_shed/services/community_service.dart';
+import 'package:my_tool_shed/services/firestore_service.dart';
 import 'package:my_tool_shed/utils/logger.dart';
 
 class AuthService {
@@ -92,6 +93,23 @@ class AuthService {
 
   Future<void> sendPasswordResetEmail(String email) async {
     await _auth.sendPasswordResetEmail(email: email);
+  }
+
+  /// Permanently deletes all user data in Firestore/Storage and deletes the Firebase Auth account.
+  Future<void> deleteCurrentAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception('No signed-in user.');
+    }
+
+    await FirestoreService().deleteAllCurrentUserData();
+    await user.delete();
+
+    if (_usesNativeGoogleSignInPlugin) {
+      try {
+        await _googleSignIn.signOut();
+      } catch (_) {}
+    }
   }
 
   static String describeAuthError(Object error) {

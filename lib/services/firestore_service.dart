@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:my_tool_shed/models/tool.dart';
+import 'package:my_tool_shed/services/storage_service.dart';
 
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -148,6 +149,46 @@ class FirestoreService {
     for (final doc in snapshot.docs) {
       batch.delete(doc.reference);
     }
+    await batch.commit();
+  }
+
+  /// Deletes all Firestore and Storage data owned by the current user prior to account deletion.
+  Future<void> deleteAllCurrentUserData() async {
+    final uid = currentUser?.uid;
+    if (uid == null) {
+      throw Exception('User not logged in');
+    }
+
+    final storageService = StorageService();
+    final toolsSnap = await _userToolsCollection().get();
+
+    for (final toolDoc in toolsSnap.docs) {
+      final tool = toolDoc.data();
+      if (tool.imagePath != null) {
+        await storageService.deleteToolImage(tool.imagePath);
+      }
+      await deleteTool(toolDoc.id);
+    }
+
+    // Delete incoming/outgoing borrow requests involving this user
+    final incomingReqs = await _db
+        .collection('borrow_requests')
+        .where('ownerId', isEqualTo: uid)
+        .get();
+    final outgoingReqs = await _db
+        .collection('borrow_requests')
+        .where('borrowerId', isEqualTo: uid)
+        .get();
+
+    final batch = _db.batch();
+    for (final doc in incomingReqs.docs) {
+      batch.delete(doc.reference);
+    }
+    for (final doc in outgoingReqs.docs) {
+      batch.delete(doc.reference);
+    }
+    batch.delete(_db.collection('community_members').doc(uid));
+    batch.delete(_db.collection('users').doc(uid));
     await batch.commit();
   }
 }

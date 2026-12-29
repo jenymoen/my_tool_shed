@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/ad_constants.dart';
 import '../utils/logger.dart';
 
@@ -27,11 +28,22 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
   void initState() {
     super.initState();
     if (AdConstants.isSupportedPlatform) {
-      _initBannerAd();
+      _loadConsentAndInitAd();
     }
   }
 
-  void _initBannerAd() {
+  Future<void> _loadConsentAndInitAd() async {
+    bool personalized = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      personalized = prefs.getBool('personalized_ads') ?? true;
+    } catch (_) {}
+
+    if (!mounted) return;
+    _initBannerAd(nonPersonalizedAds: !personalized);
+  }
+
+  void _initBannerAd({required bool nonPersonalizedAds}) {
     if (!mounted || !AdConstants.isSupportedPlatform) return;
 
     try {
@@ -39,7 +51,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
       _bannerAd = BannerAd(
         adUnitId: widget.adUnitId,
         size: AdSize.banner,
-        request: const AdRequest(),
+        request: AdRequest(nonPersonalizedAds: nonPersonalizedAds),
         listener: BannerAdListener(
           onAdLoaded: (ad) {
             AppLogger.debug('Banner ad loaded');
@@ -73,7 +85,6 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
 
   @override
   void dispose() {
-    // Never call setState inside dispose()
     _bannerAd?.dispose();
     _bannerAd = null;
     super.dispose();

@@ -1,12 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:my_tool_shed/l10n/app_localizations.dart';
+import 'package:my_tool_shed/pages/community/borrow_requests_page.dart';
 import 'package:my_tool_shed/pages/community/community_members_page.dart';
 import 'package:my_tool_shed/pages/community/community_tools_page.dart';
-import 'package:my_tool_shed/pages/community/trust_network_page.dart';
 import 'package:my_tool_shed/pages/community/tool_recommendations_page.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import '../../widgets/ad_banner_widget.dart';
+import 'package:my_tool_shed/pages/community/trust_network_page.dart';
 import '../../utils/ad_constants.dart';
+import '../../widgets/ad_banner_widget.dart';
 import '../../widgets/app_drawer.dart';
 
 class CommunityPage extends StatefulWidget {
@@ -30,13 +31,8 @@ class _CommunityPageState extends State<CommunityPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
     _currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
   }
 
   @override
@@ -48,6 +44,8 @@ class _CommunityPageState extends State<CommunityPage>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final fgColor =
+        Theme.of(context).appBarTheme.foregroundColor ?? Colors.white;
 
     return Scaffold(
       key: _scaffoldKey,
@@ -59,12 +57,15 @@ class _CommunityPageState extends State<CommunityPage>
         ),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelColor: fgColor,
+          unselectedLabelColor: fgColor.withAlpha(178),
+          indicatorColor: fgColor,
           tabs: [
             Tab(text: l10n.members),
             Tab(text: l10n.tools),
+            Tab(text: l10n.requestsTab),
             Tab(text: l10n.trustNetwork),
             Tab(text: l10n.recommendations),
           ],
@@ -81,6 +82,7 @@ class _CommunityPageState extends State<CommunityPage>
                   currentUserId: _currentUserId,
                 ),
                 const CommunityToolsPage(),
+                const BorrowRequestsPage(),
                 const TrustNetworkPage(),
                 const ToolRecommendationsPage(),
               ],

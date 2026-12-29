@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_tool_shed/models/borrow_request.dart';
 import 'package:my_tool_shed/models/community_member.dart';
 import 'package:my_tool_shed/models/tool.dart';
 import 'package:my_tool_shed/models/tool_rating.dart';
@@ -149,6 +150,46 @@ void main() {
       expect(rating.isReturned, isTrue);
       expect(rating.isOnTime, isTrue);
       expect(rating.isInGoodCondition, isTrue);
+    });
+  });
+
+  group('BorrowRequest model', () {
+    test('round-trips through toMap and fromMap and exposes status helpers',
+        () {
+      final start = DateTime(2026, 12, 29);
+      final end = DateTime(2027, 1, 3);
+      final req = BorrowRequest(
+        id: 'req-1',
+        toolId: 'tool-42',
+        toolName: 'Laservater',
+        borrowerId: 'uid-b',
+        borrowerName: 'Ola',
+        ownerId: 'uid-o',
+        requestDate: start,
+        dueDate: end,
+        notes: 'Skal henge opp kjøkkenskap',
+        status: 'pending',
+      );
+
+      expect(req.isPending, isTrue);
+      expect(req.isApproved, isFalse);
+
+      final restored =
+          BorrowRequest.fromMap(req.toMap(), documentId: 'req-doc-1');
+      expect(restored.id, 'req-doc-1');
+      expect(restored.toolName, 'Laservater');
+      expect(restored.borrowerName, 'Ola');
+      expect(restored.requestDate, start);
+      expect(restored.dueDate, end);
+      expect(restored.notes, 'Skal henge opp kjøkkenskap');
+      expect(restored.isPending, isTrue);
+
+      final approved = BorrowRequest.fromMap(
+        {...req.toMap(), 'status': 'approved'},
+        documentId: 'req-doc-2',
+      );
+      expect(approved.isApproved, isTrue);
+      expect(approved.isPending, isFalse);
     });
   });
 }

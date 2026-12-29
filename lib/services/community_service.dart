@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:my_tool_shed/models/borrow_request.dart';
 import 'package:my_tool_shed/models/community_member.dart';
 import 'package:my_tool_shed/models/tool.dart';
 import 'package:my_tool_shed/models/tool_rating.dart';
@@ -377,5 +378,91 @@ class CommunityService {
       }
       return CommunityMember.fromFirestore(doc.data()!, documentId: doc.id);
     });
+  }
+
+  // --- Borrow Request Operations ---
+
+  Future<void> submitBorrowRequest(BorrowRequest request) async {
+    await _firestore.collection('borrow_requests').add(request.toMap());
+  }
+
+  Stream<List<BorrowRequest>> getIncomingBorrowRequests(String ownerId) {
+    if (ownerId.isEmpty) {
+      return Stream.value(const <BorrowRequest>[]);
+    }
+    return _firestore
+        .collection('borrow_requests')
+        .where('ownerId', isEqualTo: ownerId)
+        .snapshots()
+        .map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => BorrowRequest.fromMap(doc.data(), documentId: doc.id))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  Stream<List<BorrowRequest>> getOutgoingBorrowRequests(String borrowerId) {
+    if (borrowerId.isEmpty) {
+      return Stream.value(const <BorrowRequest>[]);
+    }
+    return _firestore
+        .collection('borrow_requests')
+        .where('borrowerId', isEqualTo: borrowerId)
+        .snapshots()
+        .map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => BorrowRequest.fromMap(doc.data(), documentId: doc.id))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  /// Approves or declines an incoming borrow request. When approved, atomically
+  /// marks both the owner's tool and the shared community copy as borrowed.
+  Future<void> respondToBorrowRequest(
+    BorrowRequest request, {
+    required bool approve,
+  }) async {
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUid == null || currentUid != request.ownerId) {
+      throw Exception('Only the tool owner can respond to this request.');
+    }
+
+    final batch = _firestore.batch();
+    final requestRef =
+        _firestore.collection('borrow_requests').doc(request.id);
+
+    batch.update(requestRef, {
+      'status': approve ? 'approved' : 'declined',
+    });
+
+    if (approve && request.toolId.isNotEmpty) {
+      final borrowerMember = await getCommunityMember(request.borrowerId);
+      final borrowFields = <String, dynamic>{
+        'isBorrowed': true,
+        'borrowedBy': request.borrowerName,
+        'borrowedById': request.borrowerId,
+        'borrowDate': Timestamp.fromDate(request.requestDate),
+        'returnDate': Timestamp.fromDate(request.dueDate),
+        'borrowerPhone': borrowerMember?.phone,
+        'borrowerEmail': borrowerMember?.email,
+      };
+
+      final userToolRef = _firestore
+          .collection('users')
+          .doc(request.ownerId)
+          .collection('tools')
+          .doc(request.toolId);
+      final communityToolRef =
+          _firestore.collection('tools').doc(request.toolId);
+
+      batch.update(userToolRef, borrowFields);
+      batch.update(communityToolRef, borrowFields);
+    }
+
+    await batch.commit();
   }
 }

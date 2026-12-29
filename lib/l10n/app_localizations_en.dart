@@ -694,4 +694,247 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get failedToRemoveFromCommunity =>
       'Failed to remove tool from community';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeSystem => 'System default';
+
+  @override
+  String get themeLight => 'Light mode';
+
+  @override
+  String get themeDark => 'Dark mode';
+
+  @override
+  String get personalizedAds => 'Personalized Ads';
+
+  @override
+  String get personalizedAdsSubtitle =>
+      'Allow personalized ads on mobile (turn off for non-personalized ads)';
+
+  @override
+  String get appVersion => 'App Version';
+
+  @override
+  String get dangerZone => 'Account & Privacy';
+
+  @override
+  String get deleteAccount => 'Delete Account';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'Permanently delete your account, tools, and community profile';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Delete Account Permanently?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'This will permanently delete all your tools, borrow history, and profile data. This action cannot be undone.';
+
+  @override
+  String get deleteAccountRequiresRecentLogin =>
+      'For security reasons, please log out, log back in, and try deleting your account again.';
+
+  @override
+  String get accountDeletedSuccess => 'Your account has been deleted.';
+
+  @override
+  String errorDeletingAccount(String error) {
+    return 'Could not delete account: $error';
+  }
+
+  @override
+  String get totalToolsCount => 'Total';
+
+  @override
+  String get borrowedCountLabel => 'Borrowed';
+
+  @override
+  String get dueSoonCountLabel => 'Due Soon';
+
+  @override
+  String get overdueCountLabel => 'Overdue';
+
+  @override
+  String get allToolsInShedTitle => 'All tools are safely in the shed!';
+
+  @override
+  String get allToolsInShedSubtitle =>
+      'When you lend out a tool, due dates and borrower contact shortcuts will appear here.';
+
+  @override
+  String get callBorrower => 'Call borrower';
+
+  @override
+  String get smsBorrower => 'Send SMS';
+
+  @override
+  String get emailBorrower => 'Send email';
+
+  @override
+  String overdueBannerMessage(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count borrowed tools need attention (overdue or due within 3 days).',
+      one: '1 borrowed tool needs attention (overdue or due within 3 days).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterShared => 'Shared';
+
+  @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get selectCategoryOptional => 'Select category (optional)';
+
+  @override
+  String get catPowerTools => 'Power Tools';
+
+  @override
+  String get catHandTools => 'Hand Tools';
+
+  @override
+  String get catGarden => 'Garden & Outdoor';
+
+  @override
+  String get catMeasuring => 'Measuring & Layout';
+
+  @override
+  String get catPainting => 'Painting & Finishing';
+
+  @override
+  String get catAutomotive => 'Automotive';
+
+  @override
+  String get catLadders => 'Ladders & Access';
+
+  @override
+  String get catOther => 'Other';
+
+  @override
+  String get condNew => 'New';
+
+  @override
+  String get condExcellent => 'Excellent';
+
+  @override
+  String get condGood => 'Good';
+
+  @override
+  String get condFair => 'Used / Fair';
+
+  @override
+  String get condNeedsService => 'Needs Maintenance';
+
+  @override
+  String get customBrandLabel => 'Custom brand name';
+
+  @override
+  String get locationHint => 'e.g. Garage, Shelf B2';
+
+  @override
+  String get notesLabel => 'Notes';
+
+  @override
+  String get selectMaintenanceDate => 'Change Date';
+
+  @override
+  String get borrowHistoryTitle => 'Borrow History';
+
+  @override
+  String get noBorrowHistoryYet => 'No borrow history recorded yet.';
+
+  @override
+  String borrowedPeriod(String borrowDate, String returnDate) {
+    return 'Borrowed: $borrowDate • Returned: $returnDate';
+  }
+
+  @override
+  String get rateTool => 'Rate Tool';
+
+  @override
+  String rateToolTitle(String toolName) {
+    return 'Rate $toolName';
+  }
+
+  @override
+  String get yourRating => 'Your Rating';
+
+  @override
+  String get reviewCommentOptional => 'Comment (optional)';
+
+  @override
+  String get returnedOnTime => 'Returned on time';
+
+  @override
+  String get inGoodCondition => 'Tool in good condition';
+
+  @override
+  String get submitRating => 'Submit Rating';
+
+  @override
+  String get ratingSubmittedSuccess => 'Thank you! Your rating has been saved.';
+
+  @override
+  String errorSubmittingRating(String error) {
+    return 'Could not submit rating: $error';
+  }
+
+  @override
+  String get requestsTab => 'Requests';
+
+  @override
+  String get incomingRequests => 'Incoming';
+
+  @override
+  String get outgoingRequests => 'Sent';
+
+  @override
+  String get noIncomingRequests => 'No incoming borrow requests.';
+
+  @override
+  String get noOutgoingRequests => 'You haven\'t sent any borrow requests yet.';
+
+  @override
+  String requestedBy(String name) {
+    return 'Requested by: $name';
+  }
+
+  @override
+  String requestDates(String startDate, String endDate) {
+    return '$startDate – $endDate';
+  }
+
+  @override
+  String get approve => 'Approve';
+
+  @override
+  String get decline => 'Decline';
+
+  @override
+  String get statusPending => 'Pending';
+
+  @override
+  String get statusApproved => 'Approved';
+
+  @override
+  String get statusDeclined => 'Declined';
+
+  @override
+  String get requestApprovedSuccess =>
+      'Request approved and tool marked as borrowed!';
+
+  @override
+  String get requestDeclinedSuccess => 'Request declined.';
 }
